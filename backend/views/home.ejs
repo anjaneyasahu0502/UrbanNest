@@ -1,81 +1,54 @@
 <% layout("/layouts/boilerplate.ejs") %>
-<section class="urbannest-hero position-relative overflow-hidden mb-4">
-    <div class="urbannest-hero-bg"></div>
-    <div class="row align-items-center g-4 position-relative">
-        <div class="col-lg-7">
-            <div class="hero-badge mb-3">
-                <span class="badge india-badge">
-                    <i class="fas fa-flag-india me-1"></i> Made in India 🇮🇳
-                </span>
-            </div>
-            <h1 class="display-4 fw-bold mb-3 hero-title">
-                Welcome to <span class="urbannest-gradient">UrbanNest</span>
-            </h1>
-            <p class="lead mb-4 hero-subtitle">
-                Discover premium urban accommodations across India's vibrant cities. From Bengaluru's tech hubs to Mumbai's business districts, find your perfect nest in the heart of urban India.
-            </p>
-            <div class="d-flex flex-wrap gap-3 mb-4">
-                <a href="/listings" class="btn btn-urbannest btn-lg shadow-sm">
-                    <i class="fas fa-building me-2"></i> Browse Properties
-                </a>
-                <a href="/listings/new" class="btn btn-outline-urbannest btn-lg">
-                    <i class="fas fa-plus-circle me-2"></i> List Your Property
-                </a>
-                <a href="/sahayata" class="btn btn-sahayata btn-lg shadow-sm">
-                    <i class="fas fa-robot me-2"></i> Ask Sahayata
-                </a>
-            </div>
-            <div class="hero-features">
-                <div class="feature-item">
-                    <i class="fas fa-shield-alt text-success"></i>
-                    <span>Verified Properties</span>
-                </div>
-                <div class="feature-item">
-                    <i class="fas fa-bolt text-warning"></i>
-                    <span>Instant Booking</span>
-                </div>
-                <div class="feature-item">
-                    <i class="fas fa-headset text-info"></i>
-                    <span>24/7 Support</span>
-                </div>
-            </div>
+<% const heroListing = recentListings.find((listing) => listing.image && listing.image.url); %>
+<section class="home-hero mb-5">
+    <div class="home-hero-copy">
+        <p class="home-eyebrow"><span></span> A better way to find your place</p>
+        <h1>Come for the city.<br>Stay somewhere <em>special.</em></h1>
+        <p class="home-hero-lead">Thoughtful stays and homes for sale in the places you want to be. Find your next chapter with UrbanNest.</p>
+        <div class="home-hero-actions">
+            <a href="/listings" class="btn btn-urbannest btn-lg">
+                Explore places <i class="bi bi-arrow-up-right"></i>
+            </a>
+            <a href="/listings/new" class="btn btn-outline-urbannest btn-lg">
+                <i class="bi bi-plus-lg"></i> List a property
+            </a>
         </div>
-        <div class="col-lg-5">
-            <div class="card india-card shadow-lg border-0">
-                <div class="card-body p-4 p-md-5">
-                    <div class="india-flag-strip mb-3"></div>
-                    <p class="text-uppercase text-muted small mb-2 tracking-wide">
-                        <i class="fas fa-microchip text-warning"></i> Powered by Modern Frameworks
-                    </p>
-                    <h2 class="h4 mb-3 fw-bold">Built for India's Urban Future</h2>
-                    <div class="d-grid gap-3 mb-4">
-                        <div class="stack-pill stack-mongo"><i class="fa-solid fa-robot me-2"></i> AI-Powered Assistance</div>
-                        <div class="stack-pill stack-express"><i class="fa-solid fa-shield-halved me-2"></i> Secure Ecosystem</div>
-                        <div class="stack-pill stack-node"><i class="fa-solid fa-house-circle-check me-2"></i> Verified Properties</div>
-                        <div class="stack-pill stack-bootstrap"><i class="fa-solid fa-handshake-angle me-2"></i> Dedicated Support</div>
-                    </div>
-                    <div class="sahayata-promo p-3 rounded-3">
-                        <div class="d-flex align-items-center mb-2">
-                            <span class="sahayata-icon me-2">🙏</span>
-                            <strong class="text-dark">Meet Sahayata</strong>
-                        </div>
-                        <p class="small text-muted mb-2">Your AI travel companion for exploring India's cities, cuisine, and culture.</p>
-                        <a href="/sahayata" class="btn btn-sm btn-sahayata w-100">
-                            <i class="fas fa-comments me-1"></i> Chat with Sahayata
-                        </a>
-                    </div>
-                </div>
-            </div>
+        <div class="home-hero-note">
+            <span class="home-note-mark"><i class="bi bi-compass"></i></span>
+            <span><strong>Find your kind of India</strong><small>City stays, local homes, and a little help from Sahayata</small></span>
         </div>
+    </div>
+    <div class="home-hero-art">
+        <% if (heroListing) { %>
+            <a href="/listings/<%= heroListing._id %>" class="home-hero-photo" aria-label="Explore <%= heroListing.title %>">
+                <img src="<%= heroListing.image.url + (heroListing.image.url.includes('?') ? '&v=' : '?v=') + Date.now() %>" alt="<%= heroListing.title %>">
+                <span class="home-photo-label"><i class="bi bi-geo-alt-fill"></i> Discover India, one stay at a time</span>
+            </a>
+            <div class="home-featured-card">
+                <span class="home-featured-icon"><i class="bi bi-house-heart"></i></span>
+                <span><small>Featured place</small><strong><%= heroListing.title %></strong><small><%= heroListing.location %><%= heroListing.city ? ', ' + heroListing.city : '' %></small></span>
+                <i class="bi bi-arrow-up-right home-featured-arrow"></i>
+            </div>
+        <% } else { %>
+            <div class="home-hero-art-empty" aria-hidden="true">
+                <div class="home-art-sun"></div>
+                <div class="home-art-building home-art-building-one"></div>
+                <div class="home-art-building home-art-building-two"></div>
+                <div class="home-art-building home-art-building-three"></div>
+                <div class="home-art-ground"></div>
+                <span class="home-art-caption">Your next place is out there.</span>
+            </div>
+        <% } %>
+        <a class="home-sahayata-link" href="/sahayata"><span><i class="bi bi-stars"></i></span> Need a hand planning? Ask Sahayata</a>
     </div>
 </section>
 
-<section class="row g-3 mb-5">
+<section class="row g-3 mb-5 home-metrics" aria-label="UrbanNest at a glance">
     <div class="col-6 col-lg-3">
         <div class="card metric-card metric-card-saffron h-100 border-0 shadow-sm">
             <div class="card-body">
                 <div class="metric-icon metric-saffron mb-3"><i class="fa-solid fa-building"></i></div>
-                <p class="text-muted mb-1 small fw-semibold">Urban Properties</p>
+                <p class="text-muted mb-1 small fw-semibold">Places to discover</p>
                 <h3 class="mb-0 fw-bold"><%= stats.listingCount %></h3>
             </div>
         </div>
@@ -84,7 +57,7 @@
         <div class="card metric-card metric-card-blue h-100 border-0 shadow-sm">
             <div class="card-body">
                 <div class="metric-icon metric-blue mb-3"><i class="fa-solid fa-calendar-check"></i></div>
-                <p class="text-muted mb-1 small fw-semibold">Total Bookings</p>
+                <p class="text-muted mb-1 small fw-semibold">Guest reservations</p>
                 <h3 class="mb-0 fw-bold"><%= stats.bookingCount %></h3>
             </div>
         </div>
@@ -93,7 +66,7 @@
         <div class="card metric-card metric-card-green h-100 border-0 shadow-sm">
             <div class="card-body">
                 <div class="metric-icon metric-green mb-3"><i class="fa-solid fa-star"></i></div>
-                <p class="text-muted mb-1 small fw-semibold">Guest Reviews</p>
+                <p class="text-muted mb-1 small fw-semibold">Guest stories</p>
                 <h3 class="mb-0 fw-bold"><%= stats.reviewCount %></h3>
             </div>
         </div>
@@ -102,7 +75,7 @@
         <div class="card metric-card metric-card-purple h-100 border-0 shadow-sm">
             <div class="card-body">
                 <div class="metric-icon metric-purple mb-3"><i class="fa-solid fa-users"></i></div>
-                <p class="text-muted mb-1 small fw-semibold">Happy Users</p>
+                <p class="text-muted mb-1 small fw-semibold">UrbanNest members</p>
                 <h3 class="mb-0 fw-bold"><%= stats.userCount %></h3>
             </div>
         </div>
@@ -138,11 +111,13 @@
                                         <div class="dashboard-thumb-bg" role="img" aria-label="<%= listing.title %>" style="background-image: url('<%= listing.image && listing.image.url ? listing.image.url + (listing.image.url.includes('?') ? '&v=' : '?v=') + Date.now() : '' %>')"></div>
                                         <div>
                                             <h3 class="h6 mb-1"><%= listing.title %></h3>
-                                            <p class="text-muted mb-0 small"><%= listing.location %>, <%= listing.country %></p>
-                                            <p class="text-muted mb-0 small">Owner: <%= listing.author?.username || 'Unknown' %></p>
+                                            <p class="text-muted mb-0 small"><%= listing.location %><%= listing.city ? ', ' + listing.city : '' %>, <%= listing.country %></p>
+                                            <% if (listing.author?.username) { %>
+                                                <p class="text-muted mb-0 small">Hosted by <%= listing.author.username %></p>
+                                            <% } %>
                                         </div>
                                     </div>
-                                    <span class="badge text-bg-light border">&#8377; <%= listing.price.toLocaleString("en-IN") %></span>
+                                    <span class="badge text-bg-light border">&#8377; <%= listing.price.toLocaleString("en-IN") %> <%= listing.listingType === 'sale' ? 'sale price' : '/ night' %></span>
                                 </div>
                             </a>
                         <% }) %>
@@ -173,7 +148,7 @@
                                     <span class="badge text-bg-success-subtle text-success-emphasis"> <%= booking.paid ? 'Paid' : 'Pending' %> </span>
                                 </div>
                                 <div class="small text-muted">
-                                    Guest: <%= booking.user?.username || 'Unknown' %><br>
+                                    <% if (booking.user?.username) { %>Guest: <%= booking.user.username %><br><% } %>
                                     <%= new Date(booking.checkIn).toLocaleDateString() %> - <%= new Date(booking.checkOut).toLocaleDateString() %>
                                 </div>
                             </div>
@@ -189,15 +164,26 @@
                     <i class="fas fa-tools text-primary"></i> Quick Actions
                 </p>
                 <div class="d-grid gap-2">
-                    <a href="/bookings/host" class="btn btn-outline-urbannest">
-                        <i class="fas fa-calendar-alt me-2"></i> Host Calendar
-                    </a>
-                    <a href="/sahayata" class="btn btn-outline-sahayata">
+                    <% if (currentUser) { %>
+                        <a href="/bookings" class="btn btn-outline-urbannest">
+                            <i class="fas fa-calendar-check me-2"></i> My Bookings
+                        </a>
+                        <a href="/bookings/host" class="btn btn-outline-urbannest">
+                            <i class="fas fa-calendar-alt me-2"></i> Host Calendar
+                        </a>
+                    <% } %>
+                    <a href="/sahayata" class="btn btn-outline-urbannest">
                         <i class="fas fa-robot me-2"></i> Chat with Sahayata
                     </a>
-                    <a href="/auth/register" class="btn btn-outline-secondary">
-                        <i class="fas fa-user-plus me-2"></i> Create Account
-                    </a>
+                    <% if (!currentUser) { %>
+                        <a href="/auth/register" class="btn btn-outline-urbannest">
+                            <i class="fas fa-user-plus me-2"></i> Create Account
+                        </a>
+                    <% } else if (currentUser.role === 'admin') { %>
+                        <a href="/listings/new" class="btn btn-outline-urbannest">
+                            <i class="fas fa-plus-circle me-2"></i> Add a Listing
+                        </a>
+                    <% } %>
                 </div>
                 <hr class="my-3">
                 <div class="india-stats small">

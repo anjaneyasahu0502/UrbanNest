@@ -1,4 +1,5 @@
 node_modules/
+worker-templates.generated.cjs
 .env
 .env.*
 !.env.example

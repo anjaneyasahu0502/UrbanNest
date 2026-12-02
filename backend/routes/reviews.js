@@ -27,6 +27,11 @@ const validateReview = (req, res, next) => {
 // Middleware: only allow review if user has a completed, paid booking for this listing
 const requireVerifiedStay = wrapAsync(async (req, res, next) => {
     const listing = res.locals.listing;
+    if (listing.listingType === 'sale') {
+        req.flash("error", "Homes for sale cannot be reviewed as stays.");
+        return res.redirect(`/listings/${listing._id}`);
+    }
+
     const userId = req.user._id;
     const now = new Date();
 

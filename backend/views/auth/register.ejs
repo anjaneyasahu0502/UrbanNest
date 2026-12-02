@@ -1,40 +1,39 @@
 <% layout('/layouts/boilerplate.ejs') %>
-<section class="card shadow-sm p-4 mx-auto auth-page">
-  <h1 class="h3 mb-3">Create Account</h1>
+<section class="card shadow-sm p-4 p-md-5 mx-auto auth-page">
+  <div class="text-center mb-4">
+    <div class="auth-icon-circle mb-3"><i class="bi bi-house-add"></i></div>
+    <p class="home-eyebrow justify-content-center"><span></span> Join the neighbourhood</p>
+    <h1 class="h3 mb-1">Create your account</h1>
+    <p class="text-muted small mb-0">Save your favourite places and plan your next stay.</p>
+  </div>
   <% if (error && error.length) { %>
     <div class="alert alert-danger"><%= error[0] %></div>
   <% } %>
   <form action="/auth/register" method="POST">
     <div class="mb-3">
-      <label class="form-label">Username</label>
-      <input name="username" class="form-control" required minlength="3" placeholder="Choose a username">
+      <label class="form-label fw-semibold">Username</label>
+      <input name="username" class="form-control" required minlength="3" placeholder="Choose a username" autocomplete="username">
     </div>
     <div class="mb-3">
-      <label class="form-label">Email Address</label>
-      <input name="email" type="email" class="form-control" required placeholder="your.email@example.com">
-      <small class="form-text text-muted">We'll send a verification code to this email</small>
+      <label class="form-label fw-semibold">Email Address</label>
+      <input name="email" type="email" class="form-control" required placeholder="your.email@example.com" autocomplete="email">
+      <small class="form-text text-muted">Account verification and sign-in codes will be sent to this email</small>
+    </div>
+    <% if (!cloudflareOtpAuth) { %>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Password</label>
+      <input name="password" class="form-control" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="new-password">
     </div>
     <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input name="password" class="form-control" type="password" required minlength="6" placeholder="At least 6 characters">
+      <label class="form-label fw-semibold">Confirm Password</label>
+      <input name="confirmPassword" class="form-control" type="password" required minlength="6" placeholder="Re-enter your password" autocomplete="new-password">
     </div>
-    <div class="mb-3">
-      <label class="form-label">Confirm Password</label>
-      <input name="confirmPassword" class="form-control" type="password" required minlength="6" placeholder="Re-enter your password">
-    </div>
-    <button class="btn btn-danger w-100 mb-3" type="submit">Sign Up</button>
+    <% } %>
+    <button class="btn btn-urbannest w-100 mb-3" type="submit">Create account <i class="bi bi-arrow-up-right ms-1"></i></button>
   </form>
   <hr>
   <p class="text-center mb-0">
     Already have an account? 
-    <a href="/auth/login" class="text-danger fw-bold">Sign In</a>
+    <a href="/auth/login" class="fw-bold auth-help-link">Sign in</a>
   </p>
 </section>
-
-<style>
-  .auth-page {
-    max-width: 500px;
-    margin-top: 2rem;
-    margin-bottom: 2rem;
-  }
-</style>

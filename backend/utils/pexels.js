@@ -56,37 +56,55 @@ async function getImageForQuery(query, perPage = 1, opts = {}) {
     if (!key || !query) return null;
 
     const title = opts.title || '';
-    const queries = buildQueriesForPlace(query, title);
+    const queries = opts.exactQuery
+        ? [String(query).trim()]
+        : buildQueriesForPlace(query, title);
 
     // terms that indicate rural / unwanted content
     const excludeTerms = /village|countryside|farm|rural|barn|sheep|agriculture|field|pasture|fishing|beach|lake shore/i;
 
     for (const q of queries) {
-        try {
-            const url = new URL(PEXELS_SEARCH_URL);
-            url.searchParams.set('query', q);
-            url.searchParams.set('per_page', String(Math.max(1, perPage)));
+        const url = new URL(PEXELS_SEARCH_URL);
+        url.searchParams.set('query', q);
+        url.searchParams.set('per_page', String(Math.max(1, perPage)));
 
-            const res = await fetch(url.toString(), {
+        let res;
+        try {
+            res = await fetch(url.toString(), {
                 headers: { Authorization: key, Accept: 'application/json' },
                 method: 'GET',
             });
-
-            if (!res.ok) continue;
-            const data = await res.json();
-            const photos = Array.isArray(data.photos) ? data.photos : [];
-            if (!photos.length) continue;
-
-            // prefer photos whose alt text does not contain rural terms
-            const candidate = photos.find((p) => !(p.alt && excludeTerms.test(p.alt))) || photos[0];
-            if (!candidate) continue;
-
-            // Prefer large / medium / original sizes
-            return (candidate.src && (candidate.src.large || candidate.src.medium || candidate.src.original)) || null;
-        } catch (_err) {
-            // try next variation
+        } catch (error) {
+            if (opts.exactQuery) {
+                const requestError = new Error(`Pexels network request failed: ${error.message}`);
+                requestError.cause = error;
+                throw requestError;
+            }
             continue;
         }
+
+        if (!res.ok) {
+            const error = new Error(`Pexels API returned HTTP ${res.status}`);
+            error.status = res.status;
+            throw error;
+        }
+
+        let data;
+        try {
+            data = await res.json();
+        } catch (_err) {
+            continue;
+        }
+
+        const photos = Array.isArray(data.photos) ? data.photos : [];
+        if (!photos.length) continue;
+
+        // prefer photos whose alt text does not contain rural terms
+        const candidate = photos.find((p) => !(p.alt && excludeTerms.test(p.alt))) || photos[0];
+        if (!candidate) continue;
+
+        // Prefer large / medium / original sizes
+        return (candidate.src && (candidate.src.large || candidate.src.medium || candidate.src.original)) || null;
     }
 
     return null;

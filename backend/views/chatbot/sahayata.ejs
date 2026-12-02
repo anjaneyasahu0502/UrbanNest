@@ -1,26 +1,26 @@
 <% layout('/layouts/boilerplate.ejs') %>
 
-<div class="container-fluid py-4" style="max-width: 1400px;">
+<div class="container-fluid py-4 sahayata-page">
   <div class="row">
     <!-- Chatbot Header -->
     <div class="col-12 mb-4">
-      <div class="card border-0 shadow-sm" style="background: linear-gradient(to right, #FF9933 0%, #FFFFFF 33%, #FFFFFF 66%, #138808 100%); border-radius: 15px;">
+      <div class="card shadow-sm sahayata-intro">
         <div class="card-body text-center py-4">
-          <h1 class="display-4 fw-bold mb-2" style="color: #000080;">
+          <h1 class="display-4 fw-bold mb-2">
             🙏 Sahayata (सहायता)
           </h1>
-          <p class="lead mb-0 fw-semibold" style="color: #333;">
+          <p class="lead mb-0 fw-semibold sahayata-intro-lead">
             Your AI Travel Companion for Incredible India
           </p>
-          <p class="text-muted small mb-0">Powered by Groq AI • Ask me anything about Indian cities, culture, food & more!</p>
+          <p class="text-muted small mb-0 sahayata-intro-note">Powered by Groq AI • Ask me about Indian cities, culture, food & more.</p>
         </div>
       </div>
     </div>
 
     <div class="col-lg-8">
       <!-- Chat Container -->
-      <div class="card border-0 shadow-lg" style="height: 650px; border-radius: 20px; overflow: hidden;">
-        <div class="card-header text-white py-3" style="background: linear-gradient(135deg, #FF9933, #FF6B35); border-radius: 20px 20px 0 0;">
+      <div class="card shadow-lg sahayata-chat">
+        <div class="card-header text-white py-3 sahayata-chat-header">
           <div class="d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center">
               <div class="avatar-circle me-3">
@@ -42,7 +42,7 @@
         </div>
 
         <!-- Chat Messages -->
-        <div class="card-body overflow-auto p-4" id="chatMessages" style="height: 500px; background: linear-gradient(to bottom, #FFF5E6, #FFFFFF);">
+        <div class="card-body overflow-auto p-4 sahayata-messages" id="chatMessages">
           <!-- Welcome Message -->
           <div class="message-container mb-3">
             <div class="d-flex align-items-start">
@@ -67,18 +67,17 @@
         </div>
 
         <!-- Chat Input -->
-        <div class="card-footer bg-white border-0 p-3" style="border-radius: 0 0 20px 20px;">
+        <div class="card-footer border-0 p-3 sahayata-chat-footer">
           <form id="chatForm" class="d-flex gap-2">
-            <input 
-              type="text" 
-              id="messageInput" 
-              class="form-control form-control-lg" 
+            <input
+              type="text"
+              id="messageInput"
+              class="form-control form-control-lg sahayata-input"
               placeholder="Ask about cities, food, places to visit, IT hubs..."
               autocomplete="off"
               required
-              style="border-radius: 25px; border: 2px solid #FF9933;"
             >
-            <button type="submit" class="btn btn-lg px-4" style="background: linear-gradient(135deg, #FF9933, #FF6B35); color: white; border: none; border-radius: 25px; min-width: 60px;">
+            <button type="submit" class="btn btn-urbannest btn-lg px-4 sahayata-send" aria-label="Send message">
               <i class="fas fa-paper-plane"></i>
             </button>
           </form>
@@ -93,8 +92,8 @@
 
     <!-- Suggestions Sidebar -->
     <div class="col-lg-4">
-      <div class="card border-0 shadow-sm mb-3" style="border-radius: 15px;">
-        <div class="card-header text-white" style="background: linear-gradient(135deg, #138808, #0D5E06); border-radius: 15px 15px 0 0;">
+      <div class="card shadow-sm mb-3 sahayata-side-card">
+        <div class="card-header text-white sahayata-questions-header">
           <h5 class="mb-0 fw-bold">
             <i class="fas fa-lightbulb"></i> Quick Questions
           </h5>
@@ -109,9 +108,9 @@
       </div>
 
       <!-- India Facts Card -->
-      <div class="card border-0 shadow-sm" style="border-radius: 15px; background: linear-gradient(135deg, #FFF5E6, #FFE6CC);">
+      <div class="card shadow-sm sahayata-side-card sahayata-facts-card">
         <div class="card-body">
-          <h6 class="fw-bold mb-3" style="color: #FF9933;">
+          <h6 class="fw-bold mb-3">
             <i class="fas fa-info-circle"></i> Incredible India Facts
           </h6>
           <div id="indiaFact" class="small" style="line-height: 1.8;">
@@ -132,6 +131,50 @@
     animation: fadeIn 0.3s ease-in;
   }
 
+  .sahayata-page { max-width: 1320px; }
+
+  .sahayata-intro {
+    overflow: hidden;
+    border: 1px solid var(--un-border);
+    border-radius: 1.35rem;
+    background:
+      radial-gradient(circle at 90% 10%, rgba(196, 146, 97, 0.2), transparent 30%),
+      linear-gradient(125deg, #332b33, #51424d);
+  }
+
+  .sahayata-intro h1 { color: #f8f2e8; font-size: clamp(2rem, 4vw, 3.2rem); }
+  .sahayata-intro-lead { color: #ead9c5; }
+  .sahayata-intro-note { color: rgba(248, 242, 232, 0.66) !important; }
+  .sahayata-chat {
+    display: flex;
+    height: min(700px, calc(100vh - 180px));
+    min-height: 560px;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--un-border);
+    border-radius: 1.3rem;
+  }
+  .sahayata-chat-header { flex: none; background: var(--un-plum); border: 0; }
+  .sahayata-chat-header h5 { color: #f8f2e8; font-family: "DM Sans", sans-serif; }
+  .sahayata-messages {
+    min-height: 0;
+    flex: 1;
+    height: auto !important;
+    background: #f8f5ef;
+  }
+  .sahayata-chat-footer { flex: none; background: var(--un-white); }
+  .sahayata-input { border-color: var(--un-border) !important; }
+  .sahayata-send { min-width: 3.75rem; }
+  .sahayata-side-card { overflow: hidden; border: 1px solid var(--un-border); border-radius: 1.2rem; }
+  .sahayata-questions-header { background: var(--un-green-dark); border: 0; }
+  .sahayata-questions-header h5 { color: #fff; font-family: "DM Sans", sans-serif; }
+  .sahayata-facts-card { background: #f4ecdf; }
+  .sahayata-facts-card h6 { color: var(--un-saffron-dark); }
+  .sahayata-facts-card p { color: var(--un-gray-700); }
+  .sahayata-category { color: var(--un-green-dark); }
+  .sahayata-bot-label { color: var(--un-saffron-dark); }
+  .avatar-user { background: var(--un-saffron); color: white; font-size: 1.2rem; }
+
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -139,7 +182,7 @@
 
   .message {
     padding: 14px 18px;
-    border-radius: 18px;
+    border-radius: 1rem;
     max-width: 85%;
     word-wrap: break-word;
     line-height: 1.6;
@@ -147,16 +190,18 @@
   }
 
   .bot-message {
-    background: white;
-    border: 2px solid #FF9933;
-    box-shadow: 0 3px 10px rgba(255, 153, 51, 0.15);
+    background: var(--un-white);
+    border: 1px solid var(--un-border);
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    box-shadow: var(--un-shadow-sm);
   }
 
   .user-message {
-    background: linear-gradient(135deg, #FF9933, #FF6B35);
+    background: var(--un-plum);
     color: white;
     margin-left: auto;
-    box-shadow: 0 3px 10px rgba(255, 153, 51, 0.25);
+    border-radius: 1rem 1rem 0.25rem 1rem;
+    box-shadow: 0 3px 10px rgba(64, 52, 62, 0.16);
   }
 
   .avatar-circle {
@@ -167,10 +212,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 15px rgba(255, 153, 51, 0.2);
+    box-shadow: var(--un-shadow-sm);
     overflow: hidden;
     padding: 5px;
-    border: 2px solid #FF9933;
+    border: 1px solid var(--un-border);
   }
 
   .avatar-circle img {
@@ -188,9 +233,9 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    box-shadow: var(--un-shadow-sm);
     flex-shrink: 0;
-    border: 1px solid #FF9933;
+    border: 1px solid var(--un-border);
   }
 
   .avatar-small img {
@@ -215,18 +260,18 @@
 
   .suggestion-btn {
     transition: all 0.3s ease;
-    border: 2px solid #FF9933;
-    background: white;
-    color: #FF9933;
+    border: 1px solid var(--un-border);
+    background: var(--un-white);
+    color: var(--un-plum);
     font-size: 0.85rem;
   }
 
   .suggestion-btn:hover {
-    background: linear-gradient(135deg, #FF9933, #FF6B35);
+    background: var(--un-plum);
     color: white;
-    transform: translateX(5px);
-    box-shadow: 0 4px 12px rgba(255, 153, 51, 0.3);
-    border-color: #FF6B35;
+    transform: translateX(3px);
+    box-shadow: var(--un-shadow-sm);
+    border-color: var(--un-plum);
   }
 
   #chatMessages::-webkit-scrollbar {
@@ -239,12 +284,12 @@
   }
 
   #chatMessages::-webkit-scrollbar-thumb {
-    background: linear-gradient(135deg, #FF9933, #138808);
+    background: var(--un-saffron);
     border-radius: 10px;
   }
 
   #chatMessages::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(135deg, #FF6B35, #0D5E06);
+    background: var(--un-plum);
   }
 
   .typing-indicator {
@@ -256,7 +301,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #FF9933;
+    background: var(--un-saffron);
     margin: 0 3px;
     animation: typing 1.4s infinite;
   }
@@ -283,8 +328,13 @@
   }
 
   #suggestionsContainer::-webkit-scrollbar-thumb {
-    background: #138808;
+    background: var(--un-green);
     border-radius: 10px;
+  }
+
+  @media (max-width: 767.98px) {
+    .sahayata-page { padding-inline: 0.25rem; }
+    .sahayata-chat { height: min(650px, calc(100vh - 140px)); min-height: 480px; }
   }
 </style>
 
@@ -304,7 +354,7 @@
       data.suggestions.forEach(category => {
         html += `
           <div class="mb-3">
-            <h6 class="fw-bold mb-2 small" style="color: #138808;">${category.category}</h6>
+            <h6 class="fw-bold mb-2 small sahayata-category">${category.category}</h6>
             ${category.questions.map(q => `
               <button class="btn btn-sm suggestion-btn w-100 mb-2 text-start" onclick="askQuestion(\`${q.replace(/`/g, '\\`')}\`)">
                 <i class="fas fa-comment-dots me-1"></i> ${q}
@@ -332,7 +382,7 @@
           <div class="message user-message">
             ${escapeHtml(message)}
           </div>
-          <div class="avatar-small ms-2" style="background: #FF9933; color: white; font-size: 1.2rem;">👤</div>
+          <div class="avatar-small avatar-user ms-2">👤</div>
         </div>
       `;
     } else {
@@ -342,7 +392,7 @@
             <img src="https://cdn.iconscout.com/icon/premium/png-512-thumb/chatbot-icon-svg-download-png-4152074.png?f=webp&w=512" alt="Sahayata AI">
           </div>
           <div class="message bot-message">
-            <div class="fw-bold mb-1 small" style="color: #FF9933;">Sahayata Chatbot</div>
+            <div class="fw-bold mb-1 small sahayata-bot-label">Sahayata Chatbot</div>
             ${message}
           </div>
         </div>
@@ -428,13 +478,18 @@
         body: JSON.stringify({ message })
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error(`The server returned an unexpected response (HTTP ${response.status}). Please refresh and try again.`);
+      }
+
       const data = await response.json();
       hideTyping();
 
-      if (data.error) {
+      if (!response.ok || data.error) {
         addMessage('⚠️ ' + data.response, false);
       } else {
-        addMessage(formatResponse(data.response), false);
+        addMessage(formatResponse(data.response || 'Sahayata could not generate a reply. Please try again.'), false);
       }
     } catch (error) {
       hideTyping();

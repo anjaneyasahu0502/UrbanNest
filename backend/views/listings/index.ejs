@@ -2,13 +2,17 @@
 <section class="page-header mb-4">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
         <div>
-            <p class="text-uppercase text-muted small mb-1 tracking-wide">Discover stays</p>
+            <p class="text-uppercase text-muted small mb-1 tracking-wide">Discover properties</p>
             <h1 class="display-6 mb-1">All Listings</h1>
             <% if (q) { %>
                 <p class="text-muted mb-0">Showing results for "<%= q %>".</p>
             <% } else { %>
-                <p class="text-muted mb-0">Browse hand-picked stays, compare prices, and jump into a listing.</p>
+                <p class="text-muted mb-0">Browse short stays and homes for sale.</p>
             <% } %>
+            <p class="text-muted small mt-2 mb-0">
+                Showing <%= totalListings ? (page - 1) * pageSize + 1 : 0 %>-<%= Math.min(page * pageSize, totalListings) %>
+                of <%= totalListings.toLocaleString('en-IN') %> listings
+            </p>
         </div>
         <% if (currentUser && currentUser.role === 'admin') { %>
         <a class="btn btn-danger btn-lg" href="/listings/new">Add Listing</a>
@@ -35,16 +39,30 @@
                             <div class="card-img-top listing-thumb" role="img" aria-label="<%= listing.title %>" style="background-image: url('<%= listing.image && listing.image.url ? listing.image.url + (listing.image.url.includes('?') ? '&v=' : '?v=') + Date.now() : '' %>')"></div>
                         </a>
                     <div class="card-body d-flex flex-column">
-                        <p class="listing-kicker text-uppercase text-muted small mb-1">Stay</p>
+                        <p class="listing-kicker text-uppercase text-muted small mb-1"><%= listing.listingType === 'sale' ? 'For sale' : 'Stay' %></p>
                         <h2 class="h5 card-title mb-2"><a class="listing-title-link" href="/listings/<%= listing._id %>"><%= listing.title %></a></h2>
-                        <p class="card-text text-muted mb-3"><%= listing.location %>, <%= listing.country %></p>
+                        <p class="card-text text-muted mb-3"><%= listing.location %><%= listing.city ? ', ' + listing.city : '' %>, <%= listing.country %></p>
                         <div class="mt-auto d-flex justify-content-between align-items-center gap-3">
-                            <p class="card-text fw-semibold mb-0">&#8377; <%= listing.price.toLocaleString("en-IN") %> <span class="text-muted fw-normal">/ night</span></p>
+                            <p class="card-text fw-semibold mb-0">&#8377; <%= listing.price.toLocaleString("en-IN") %> <span class="text-muted fw-normal"><%= listing.listingType === 'sale' ? 'sale price' : '/ night' %></span></p>
                             <a class="btn btn-outline-danger btn-sm" href="/listings/<%= listing._id %>">View details</a>
                         </div>
                     </div>
                 </article>
             </div>
+        <% } %>
+
+        <% if (totalPages > 1) { %>
+            <nav class="mt-4" aria-label="Listings pages">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item <%= page <= 1 ? 'disabled' : '' %>">
+                        <a class="page-link" href="/listings?page=<%= page - 1 %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" aria-label="Previous page">Previous</a>
+                    </li>
+                    <li class="page-item disabled"><span class="page-link">Page <%= page %> of <%= totalPages %></span></li>
+                    <li class="page-item <%= page >= totalPages ? 'disabled' : '' %>">
+                        <a class="page-link" href="/listings?page=<%= page + 1 %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" aria-label="Next page">Next</a>
+                    </li>
+                </ul>
+            </nav>
         <% } %>
     </div>
 <% } %>

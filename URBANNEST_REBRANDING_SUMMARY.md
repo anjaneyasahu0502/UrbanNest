@@ -159,7 +159,7 @@ MONGO_URL=mongodb://127.0.0.1:27017/urbannest
 
 # Groq API for Sahayata chatbot
 GROQ_API_KEY=gsk_your_key_here
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-20b
 
 # Email configuration
 EMAIL_USER=your_email@gmail.com

@@ -1,8 +1,18 @@
 <% layout('/layouts/boilerplate.ejs') %>
-<section class="card shadow-sm p-4 mx-auto bookings-page">
-  <h1 class="h3 mb-3">Your Bookings</h1>
+<section class="bookings-page">
+  <header class="dashboard-page-heading mb-4">
+    <div>
+      <p class="home-eyebrow"><span></span> Your trips</p>
+      <h1>Your bookings</h1>
+      <p class="text-muted mb-0">All your upcoming and past stays, together in one place.</p>
+    </div>
+    <a class="btn btn-outline-urbannest" href="/listings"><i class="bi bi-search me-2"></i>Find a stay</a>
+  </header>
+  <div class="card dashboard-panel">
+    <div class="card-body p-3 p-md-4">
   <% if (bookings && bookings.length) { %>
-    <table class="table">
+    <div class="table-responsive">
+    <table class="table bookings-table align-middle mb-0">
       <thead>
         <tr>
           <th>Listing</th>
@@ -18,17 +28,25 @@
             <td><a href="/listings/<%= b.listing._id %>"><%= b.listing.title %></a></td>
             <td><%= new Date(b.checkIn).toLocaleDateString() %> - <%= new Date(b.checkOut).toLocaleDateString() %></td>
             <td>&#8377; <%= b.totalPrice.toLocaleString('en-IN') %></td>
-            <td><%= b.paid ? 'Paid' : 'Unpaid' %></td>
+            <td><span class="booking-status <%= b.paid ? 'booking-status-paid' : 'booking-status-pending' %>"><%= b.paid ? 'Paid' : 'Unpaid' %></span></td>
             <td>
               <form method="POST" action="/bookings/<%= b._id %>?_method=DELETE" onsubmit="return confirm('Cancel this booking?');">
-                <button class="btn btn-sm btn-outline-danger">Cancel</button>
+                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
               </form>
             </td>
           </tr>
         <% }) %>
       </tbody>
     </table>
+    </div>
   <% } else { %>
-    <p class="text-muted">No bookings yet.</p>
+    <div class="bookings-empty text-center py-5">
+      <span class="host-empty-icon"><i class="bi bi-suitcase"></i></span>
+      <h2 class="h4 mt-3">Your next trip starts here</h2>
+      <p class="text-muted mb-4">You don't have any bookings yet. Find a place that feels like yours.</p>
+      <a class="btn btn-urbannest" href="/listings">Explore places <i class="bi bi-arrow-up-right ms-1"></i></a>
+    </div>
   <% } %>
+    </div>
+  </div>
 </section>

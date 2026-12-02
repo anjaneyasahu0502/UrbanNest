@@ -21,31 +21,38 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
 
     steps:
     - uses: actions/checkout@v4
     
     - uses: actions/setup-node@v4
       with:
-        node-version: 20
+        node-version: 22
         cache: 'npm'
     
     - name: Install dependencies
       run: npm ci
     
     - name: Install Playwright Browsers
-      run: npx playwright install --with-deps chromium
+      run: cd backend && npx playwright install --with-deps chromium
     
     - name: Create admin user
-      run: node scripts/createAdmin.js
+      run: npm --prefix backend run create:admin
       env:
-        MONGO_URL: mongodb://localhost:27017/wanderlust
+        MONGO_URL: mongodb://localhost:27017/urbannest
     
     - name: Run Playwright tests
-      run: npm run test:e2e
+      run: npm --prefix backend run test:e2e
       env:
-        MONGO_URL: mongodb://localhost:27017/wanderlust
-        FCE_API_KEY: ${{ secrets.FCE_API_KEY }}
+        MONGO_URL: mongodb://localhost:27017/urbannest
+        EMAIL_HOST: 127.0.0.1
+        EMAIL_PORT: 1025
+        MAILPIT_API_URL: http://127.0.0.1:8025
         BASE_URL: http://localhost:8080
     
     - uses: actions/upload-artifact@v4

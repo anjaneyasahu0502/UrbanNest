@@ -22,9 +22,7 @@ primary_region = "sin"         # Singapore – closest to India
   NODE_ENV = "production"
   PORT     = "8080"
   XAI_MODEL = "grok-beta"
-  EMAIL_HOST = "smtp.gmail.com"
-  EMAIL_PORT = "587"
   # Secrets (set via: fly secrets set KEY=value)
   # MONGO_URL SESSION_SECRET FRONTEND_ORIGIN XAI_API_KEY
-  # EMAIL_USER EMAIL_PASSWORD STRIPE_SECRET CLOUDINARY_CLOUD_NAME
+  # SENDGRID_API_KEY SENDGRID_FROM_EMAIL STRIPE_SECRET CLOUDINARY_CLOUD_NAME
   # CLOUDINARY_KEY CLOUDINARY_SECRET PEXELS_API_KEY

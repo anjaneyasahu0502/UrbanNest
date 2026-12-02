@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 require('dotenv').config();
 const User = require('../models/user');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../utils/mongoUrl');
 
 async function migrateUsers() {
   try {

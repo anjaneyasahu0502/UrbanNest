@@ -4,7 +4,7 @@ const data = require('./data.js');
 const Listing = require('../models/listing.js');
 const { generateListings } = require('./generateListings.js');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../utils/mongoUrl');
 const seedMode = process.env.SEED_MODE || 'global';
 const fallbackFocusCities = ['Delhi', 'Mumbai', 'Kolkata', 'Chennai', 'Bengaluru', 'Hyderabad', 'Pune'];
 const envFocusCities = String(process.env.SEED_FOCUS_CITIES || '')

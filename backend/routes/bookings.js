@@ -5,6 +5,7 @@ const Booking = require('../models/booking');
 const wrapAsync = require('../utils/wrapAsync');
 const ExpressError = require('../utils/ExpressError');
 const { isLoggedIn, loadListing } = require('../appMiddleware');
+const getGstRate = require('../utils/getGstRate');
 
 // helper to check date overlap
 function datesOverlap(startA, endA, startB, endB) {
@@ -15,6 +16,11 @@ router.use(loadListing);
 
 router.post('/', isLoggedIn, wrapAsync(async (req, res) => {
   const listing = res.locals.listing;
+  if (listing.listingType === 'sale') {
+    req.flash('error', 'This property is for sale and cannot be booked as a stay.');
+    return res.redirect(`/listings/${listing._id}`);
+  }
+
   const { checkIn, checkOut } = req.body;
   if (!checkIn || !checkOut) {
     req.flash('error', 'Please provide check-in and check-out dates');
@@ -41,17 +47,7 @@ router.post('/', isLoggedIn, wrapAsync(async (req, res) => {
   const nights = Math.ceil((end - start) / msPerDay);
   const baseTotal = (listing.price || 0) * nights;
 
-  // Calculate GST based on price per night
-  // - Tariff below ₹1,000: Exempt (0% GST)
-  // - Tariff ₹1,001 to ₹7,500: 5% GST
-  // - Tariff above ₹7,500: 18% GST
-  let gstRate = 0;
-  if (listing.price > 7500) {
-    gstRate = 0.18;
-  } else if (listing.price >= 1001) {
-    gstRate = 0.05;
-  }
-
+  const gstRate = getGstRate(listing.price);
   const gstAmount = baseTotal * gstRate;
   const total = baseTotal + gstAmount;
 

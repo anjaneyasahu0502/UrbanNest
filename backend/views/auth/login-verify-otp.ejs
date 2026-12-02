@@ -1,0 +1,40 @@
+<% layout('/layouts/boilerplate.ejs') %>
+<section class="card shadow-sm p-4 p-md-5 mx-auto auth-page">
+  <div class="text-center mb-4">
+    <div class="auth-icon-circle mb-3"><i class="fas fa-envelope-open-text"></i></div>
+    <p class="home-eyebrow justify-content-center"><span></span> Secure sign-in</p>
+    <h1 class="h3 mb-1 fw-bold"><%= isAdminLogin ? 'Verify admin sign-in' : 'Verify your sign-in' %></h1>
+    <p class="text-muted small mb-0">Enter the 6-digit code sent to your verified email address.</p>
+  </div>
+
+  <% if (error && error.length) { %>
+    <div class="alert alert-danger"><%= error[0] %></div>
+  <% } %>
+  <% if (success && success.length) { %>
+    <div class="alert alert-success"><%= success[0] %></div>
+  <% } %>
+
+  <form action="/auth/login-verify-otp" method="POST">
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="emailOTP">Email verification code</label>
+      <input
+        id="emailOTP"
+        name="emailOTP"
+        class="form-control form-control-lg text-center"
+        required
+        pattern="[0-9]{6}"
+        maxlength="6"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="000000"
+        style="letter-spacing: 10px; font-size: 1.5rem;"
+      >
+    </div>
+    <button class="btn btn-urbannest w-100 btn-lg mb-3" type="submit">Verify and sign in</button>
+  </form>
+
+  <form action="/auth/login-resend-otp" method="POST" class="text-center">
+    <button class="btn btn-link" type="submit">Resend code</button>
+  </form>
+  <p class="text-center text-muted small mb-0">The code expires in 10 minutes.</p>
+</section>

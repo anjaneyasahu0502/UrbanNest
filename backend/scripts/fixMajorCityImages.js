@@ -3,7 +3,7 @@ require('dotenv').config();
 const Listing = require('../models/listing');
 const pexels = require('../utils/pexels');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../utils/mongoUrl');
 
 // Define posh neighborhoods for each city
 const CITY_NEIGHBORHOODS = {

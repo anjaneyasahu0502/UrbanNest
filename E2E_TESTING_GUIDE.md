@@ -1,489 +1,115 @@
-# E2E Testing Guide with FreeCustom.email
+# E2E Testing Guide
 
 ## Overview
 
-This project uses Playwright for end-to-end testing with FreeCustom.email integration for real email verification testing.
+Playwright tests cover signup and authentication flows. Signup and password-reset OTP emails are captured by Mailpit; no Twilio credentials or real email delivery are needed.
 
-## Setup
+## Prerequisites
 
-### 1. Install Dependencies
+- Node.js 22 or later and installed project dependencies
+- MongoDB Atlas configured in `backend/.env` as `MONGO_URL` (the existing UrbanNest collections are in database `test`)
+- Playwright Chromium installed:
 
-```bash
-npm install
+```powershell
+npm --prefix backend exec -- playwright install chromium
 ```
 
-This will install:
-- `@playwright/test` - E2E testing framework
-- `freecustom-email` - Email testing service client
+## Mailpit setup
 
-### 2. Install Playwright Browsers
+The repository includes a Windows Mailpit executable at `mailpit-windows-amd64\mailpit.exe`. On Windows, `npm start` and Playwright start it automatically when needed, and reuse an existing instance if one is already running.
 
-```bash
-npx playwright install chromium
+If you start the backend outside `npm start`, you can run Mailpit manually from the repository root:
+
+```powershell
+.\mailpit-windows-amd64\mailpit.exe --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025 --disable-version-check
 ```
 
-Or install all browsers:
-```bash
-npx playwright install
-```
+Mailpit listens on SMTP port `1025` and web/API port `8025`. View captured messages at http://localhost:8025.
+The explicit loopback bind prevents other devices on the network from reaching the local inbox/API.
 
-### 3. Configure FreeCustom.email
-
-1. Sign up at [FreeCustom.email](https://freecustom.email/)
-2. Get your API key from the dashboard
-3. Add to your `.env` file:
+Configure these values in `backend/.env`:
 
 ```env
-FCE_API_KEY=your_api_key_here
+EMAIL_HOST=127.0.0.1
+EMAIL_PORT=1025
+MAILPIT_API_URL=http://127.0.0.1:8025
 ```
 
-**Note**: Tests will still run without the API key, but will use fallback OTPs from console logs.
+No email account or domain is required. On Linux/macOS, install and start Mailpit separately before running email tests; CI starts Mailpit as a service container.
 
-### 4. Prepare Test Environment
+## SendGrid setup for real email
 
-```bash
-# Create admin user for testing
-node scripts/createAdmin.js
-
-# Optional: Seed test data
-npm run seed
-```
-
-## Running Tests
-
-### Run All E2E Tests
-
-```bash
-npm run test:e2e
-```
-
-### Run Tests in UI Mode (Interactive)
-
-```bash
-npm run test:e2e:ui
-```
-
-This opens Playwright's interactive UI where you can:
-- See tests running in real-time
-- Debug failed tests
-- Inspect DOM and network requests
-- Time-travel through test execution
-
-### Run Tests in Headed Mode (See Browser)
-
-```bash
-npm run test:e2e:headed
-```
-
-### Run Specific Test File
-
-```bash
-npx playwright test tests/e2e/signup.spec.js
-```
-
-### Run Specific Test
-
-```bash
-npx playwright test -g "complete signup flow"
-```
-
-### Run Tests in Debug Mode
-
-```bash
-npx playwright test --debug
-```
-
-## Test Structure
-
-### Test Files
-
-```
-tests/e2e/
-├── signup.spec.js              # Basic signup tests
-├── signup-with-email.spec.js   # Tests with FreeCustom.email
-└── helpers/
-    └── email-helper.js         # Email testing utilities
-```
-
-### Test Scenarios
-
-#### 1. Complete Signup Flow (`signup-with-email.spec.js`)
-- Register new user with real email
-- Receive OTP via FreeCustom.email
-- Verify OTP and complete registration
-- Login with new credentials
-
-#### 2. Email Content Verification
-- Verify email subject and sender
-- Extract and validate OTP format
-- Check email HTML/text content
-
-#### 3. Error Handling
-- Duplicate email registration
-- Password mismatch
-- Invalid OTP
-- Expired OTP
-
-#### 4. Resend OTP
-- Request new OTP
-- Verify new OTP is sent
-- Complete verification with new OTP
-
-#### 5. Navigation
-- Login to Signup navigation
-- Signup to Login navigation
-
-#### 6. Authentication
-- Prevent login before verification
-- Successful login after verification
-- Logout functionality
-
-## FreeCustom.email Integration
-
-### EmailHelper Class
-
-The `EmailHelper` class provides utilities for email testing:
-
-```javascript
-const { EmailHelper } = require('./helpers/email-helper');
-
-const emailHelper = new EmailHelper();
-
-// Generate unique test email
-const email = emailHelper.generateTestEmail();
-// Returns: pw-test-1234567890-123@ditapi.info
-
-// Register test inbox
-await emailHelper.registerInbox(email);
-
-// Wait for OTP
-const otp = await emailHelper.waitForOTP(email, {
-  timeoutMs: 30000,
-  subject: 'Email Verification OTP'
-});
-
-// Get all emails
-const emails = await emailHelper.getEmails(email);
-
-// Cleanup
-await emailHelper.cleanupInbox(email);
-```
-
-### How It Works
-
-1. **Test starts**: Generate unique email address
-2. **Register inbox**: Create temporary inbox with FreeCustom.email
-3. **Trigger action**: Submit signup form with test email
-4. **Wait for email**: Poll FreeCustom.email API for incoming email
-5. **Extract OTP**: Parse email content to get verification code
-6. **Complete flow**: Use OTP to verify account
-7. **Cleanup**: Delete temporary inbox
-
-### Benefits
-
-- ✅ Test real email delivery
-- ✅ Verify email content and formatting
-- ✅ No manual email checking
-- ✅ Automated OTP extraction
-- ✅ Parallel test execution
-- ✅ No email service mocking needed
-
-## Configuration
-
-### Playwright Config (`playwright.config.js`)
-
-```javascript
-module.exports = defineConfig({
-  testDir: './tests/e2e',
-  fullyParallel: false,  // Sequential for signup tests
-  workers: 1,            // One worker to avoid conflicts
-  use: {
-    baseURL: 'http://localhost:8080',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-  },
-  webServer: {
-    command: 'npm start',
-    url: 'http://localhost:8080',
-    reuseExistingServer: !process.env.CI,
-  },
-});
-```
-
-### Environment Variables
+Verify a sender address in SendGrid and create an API key with Mail Send permission. Add these values to `backend/.env`:
 
 ```env
-# Required for app
-MONGO_URL=mongodb://127.0.0.1:27017/wanderlust
-
-# Optional for email testing
-FCE_API_KEY=your_freecustom_email_api_key
-
-# Optional for SMS testing (not used in E2E yet)
-TWILIO_ACCOUNT_SID=
-TWILIO_AUTH_TOKEN=
-TWILIO_PHONE_NUMBER=
-
-# Test configuration
-BASE_URL=http://localhost:8080
+SENDGRID_API_KEY=your_sendgrid_api_key
+SENDGRID_FROM_EMAIL=your_verified_sender@example.com
+SENDGRID_FROM_NAME=UrbanNest
 ```
 
-## CI/CD Integration
+SendGrid delivers the code; the application generates and verifies it. A Dynamic Template or Twilio Verify Service is not needed. Keep the API key private and restart the backend after changing configuration.
 
-### GitHub Actions
+## Prepare the app
 
-The project includes a GitHub Actions workflow (`.github/workflows/e2e-tests.yml`) that:
+Set `MONGO_URL` in `backend/.env` to your Atlas connection string, with `/test` as its database path. Create the test admin account in that Atlas database if the selected tests require it:
 
-1. Sets up MongoDB service
-2. Installs dependencies
-3. Installs Playwright browsers
-4. Creates admin user
-5. Runs E2E tests
-6. Uploads test reports and artifacts
-
-### Setting Up CI
-
-1. Add `FCE_API_KEY` to GitHub Secrets:
-   - Go to repository Settings → Secrets and variables → Actions
-   - Add new secret: `FCE_API_KEY`
-
-2. Push to main/develop branch or create PR
-3. Tests run automatically
-4. View results in Actions tab
-
-## Debugging Tests
-
-### View Test Report
-
-After running tests:
-```bash
-npx playwright show-report
+```powershell
+npm --prefix backend run create:admin
 ```
 
-### Debug Failed Test
+## Run tests
 
-```bash
-npx playwright test --debug tests/e2e/signup.spec.js
+```powershell
+npm --prefix backend run test:e2e
 ```
 
-### View Trace
+Interactive mode:
 
-```bash
-npx playwright show-trace test-results/path-to-trace.zip
+```powershell
+npm --prefix backend run test:e2e:ui
 ```
 
-### Console Logs
+Run one file:
 
-Tests include detailed console logging:
-```
-🧪 Testing signup with email: pw-test-1234567890@ditapi.info
-📝 Submitting registration form...
-✓ Redirected to OTP verification page
-📧 Waiting for email OTP...
-✓ Received email OTP: 123456
-📱 Using mobile OTP: 654321
-🔐 Submitting OTP verification...
-✓ Redirected to login page
-✓ Success message displayed
-🔑 Logging in with new credentials...
-✓ Successfully logged in!
-✓ User is authenticated
+```powershell
+npm --prefix backend exec -- playwright test tests/e2e/signup.spec.js
 ```
 
-## Best Practices
+The Playwright configuration starts the backend using `npm start`. `BASE_URL` and `PORT` can override the default server URL and port.
 
-### 1. Unique Test Data
+## Email helper
 
-Always generate unique test data:
-```javascript
-const timestamp = Date.now();
-const testEmail = `test-${timestamp}@ditapi.info`;
-const testUsername = `user${timestamp}`;
-```
+The signup E2E tests generate unique test email addresses, use Mailpit to capture the OTP, and clean up their test users. Playwright overrides the email settings to use local Mailpit even if Twilio credentials are present in `backend/.env`.
 
-### 2. Cleanup
+An unverified signup is deleted if email delivery fails or the submitted code is invalid or expired. After such a failure, the user must register again.
 
-Clean up test data after each test:
-```javascript
-test.afterEach(async () => {
-  await emailHelper.cleanupInbox(testEmail);
-  // Delete test user from database if needed
-});
-```
+`MAILPIT_API_URL` can override the API root URL; the default is `http://127.0.0.1:8025`.
 
-### 3. Timeouts
+## CI
 
-Use appropriate timeouts for email delivery:
-```javascript
-const otp = await emailHelper.waitForOTP(email, {
-  timeoutMs: 45000,  // 45 seconds for email delivery
-  retries: 3         // Retry 3 times
-});
-```
-
-### 4. Error Handling
-
-Handle email service failures gracefully:
-```javascript
-try {
-  const otp = await emailHelper.waitForOTP(email);
-} catch (error) {
-  console.warn('Email service failed, using fallback OTP');
-  const otp = '123456'; // Fallback for testing
-}
-```
-
-### 5. Parallel Execution
-
-For signup tests, use sequential execution:
-```javascript
-test.describe.configure({ mode: 'serial' });
-```
+The GitHub Actions workflow starts MongoDB and Mailpit service containers, installs Chromium, creates the admin account, and runs the same Playwright tests. No Twilio credentials are required for E2E tests.
 
 ## Troubleshooting
 
-### Issue: Tests timeout waiting for email
+### Tests cannot connect to Mailpit
 
-**Solutions**:
-1. Check FCE_API_KEY is set correctly
-2. Increase timeout: `timeoutMs: 60000`
-3. Check email service status
-4. Verify email is being sent (check server logs)
+- Confirm Mailpit is running.
+- Confirm SMTP port `1025` and API port `8025` are available.
+- Check that `MAILPIT_API_URL` points to the Mailpit web/API address, not the SMTP port.
+- On Windows, try launching the bundled executable manually and open http://localhost:8025.
 
-### Issue: OTP not found in email
+### No signup email arrives
 
-**Solutions**:
-1. Check email subject matches filter
-2. Verify OTP format in email template
-3. Use `extractOTPFromContent()` helper
-4. Check email HTML/text content
+- For production, confirm the SendGrid API key is set and the sender email address is verified.
+- For local development, confirm Mailpit is running and `EMAIL_HOST=127.0.0.1`, `EMAIL_PORT=1025` are configured.
+- Check the backend output for email delivery errors.
 
-### Issue: Tests fail in CI but pass locally
+### Browser not found
 
-**Solutions**:
-1. Ensure MongoDB service is running in CI
-2. Check environment variables are set
-3. Verify admin user is created before tests
-4. Check network/firewall settings
-
-### Issue: Browser not found
-
-**Solution**:
-```bash
-npx playwright install chromium
+```powershell
+npm --prefix backend exec -- playwright install chromium
 ```
 
-### Issue: Port already in use
+### MongoDB Atlas connection failed
 
-**Solutions**:
-1. Stop other instances: `pkill -f "node app.js"`
-2. Change port in config
-3. Use `reuseExistingServer: true`
-
-## Performance Tips
-
-### 1. Reuse Server
-
-In development, reuse existing server:
-```javascript
-webServer: {
-  reuseExistingServer: !process.env.CI,
-}
-```
-
-### 2. Parallel Tests
-
-For independent tests, enable parallel execution:
-```javascript
-fullyParallel: true,
-workers: 4,
-```
-
-### 3. Selective Testing
-
-Run only changed tests:
-```bash
-npx playwright test --only-changed
-```
-
-### 4. Headed vs Headless
-
-Use headless mode for faster execution:
-```bash
-npm run test:e2e  # Headless (default)
-```
-
-## Advanced Usage
-
-### Custom Email Assertions
-
-```javascript
-test('verify email branding', async ({ page }) => {
-  // ... trigger email ...
-  
-  const email = await emailHelper.waitForEmail(
-    testEmail, 
-    'Verification'
-  );
-  
-  expect(email.from).toContain('wanderlust');
-  expect(email.html).toContain('logo');
-  expect(email.html).toContain('brand-color');
-});
-```
-
-### Multiple Email Scenarios
-
-```javascript
-test('verify welcome email after signup', async ({ page }) => {
-  // Complete signup
-  // ...
-  
-  // Wait for welcome email
-  const welcomeEmail = await emailHelper.waitForEmail(
-    testEmail,
-    'Welcome to Wanderlust'
-  );
-  
-  expect(welcomeEmail).toBeTruthy();
-});
-```
-
-### Email Content Testing
-
-```javascript
-test('verify email contains correct links', async ({ page }) => {
-  const email = await emailHelper.waitForEmail(testEmail, 'Verify');
-  
-  const links = email.html.match(/href="([^"]+)"/g);
-  expect(links).toContain('http://localhost:8080/auth/verify');
-});
-```
-
-## Resources
-
-- [Playwright Documentation](https://playwright.dev/)
-- [FreeCustom.email Documentation](https://freecustom.email/docs)
-- [Playwright Best Practices](https://playwright.dev/docs/best-practices)
-- [E2E Testing Guide](https://playwright.dev/docs/intro)
-
-## Support
-
-For issues or questions:
-1. Check test logs and screenshots
-2. Review Playwright trace
-3. Check FreeCustom.email dashboard
-4. Verify environment configuration
-5. Check server logs for OTP generation
-
-## Next Steps
-
-1. ✅ Set up FreeCustom.email account
-2. ✅ Configure API key
-3. ✅ Run tests locally
-4. ✅ Set up CI/CD
-5. ⬜ Add more test scenarios
-6. ⬜ Integrate SMS testing
-7. ⬜ Add performance tests
-8. ⬜ Add accessibility tests
+Verify the Atlas cluster is running, your IP is allowed in Atlas Network Access, the database username/password are correct and URL-encoded, and `MONGO_URL` in `backend/.env` ends with `/test` before any query options.

@@ -20,16 +20,7 @@ if (!fs.existsSync(envPath)) {
   }
 }
 
-// Check for FCE_API_KEY
-const envContent = fs.readFileSync(envPath, 'utf-8');
-if (!envContent.includes('FCE_API_KEY=') || envContent.match(/FCE_API_KEY=\s*$/m)) {
-  console.log('⚠️  FCE_API_KEY not set in .env');
-  console.log('   Tests will use fallback OTPs from console logs');
-  console.log('   To use real email testing:');
-  console.log('   1. Sign up at https://freecustom.email/');
-  console.log('   2. Get your API key');
-  console.log('   3. Add to .env: FCE_API_KEY=your_key_here\n');
-}
+console.log('📧 Mailpit is used for E2E email capture; no email account or domain is required.\n');
 
 // Install Playwright browsers
 console.log('📦 Installing Playwright browsers...');
@@ -53,7 +44,7 @@ try {
 // Check MongoDB connection
 console.log('🔍 Checking MongoDB connection...');
 const mongoose = require('mongoose');
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../backend/utils/mongoUrl');
 
 mongoose.connect(MONGO_URL)
   .then(() => {

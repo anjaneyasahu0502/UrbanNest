@@ -1,155 +1,149 @@
-const { FreecustomEmailClient } = require('freecustom-email');
+const crypto = require('node:crypto');
+
+const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
 class EmailHelper {
   constructor() {
-    this.client = null;
-    if (process.env.FCE_API_KEY) {
-      this.client = new FreecustomEmailClient({ 
-        apiKey: process.env.FCE_API_KEY 
-      });
-    }
+    this.apiUrl = (process.env.MAILPIT_API_URL || 'http://127.0.0.1:8025').replace(/\/+$/, '');
+    this.inboxes = new Set();
+    this.seenMessageIds = new Map();
   }
 
-  /**
-   * Generate a unique test email address
-   */
   generateTestEmail() {
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 1000);
-    return `pw-test-${timestamp}-${random}@ditapi.info`;
+    return `pw-test-${crypto.randomUUID()}@example.test`;
   }
 
-  /**
-   * Register a test inbox with FreeCustom.email
-   */
-  async registerInbox(email) {
-    if (!this.client) {
-      console.warn('FreeCustom.email client not initialized. Set FCE_API_KEY environment variable.');
-      return false;
-    }
-
+  async request(path, options = {}) {
+    const url = `${this.apiUrl}${path}`;
+    let response;
     try {
-      await this.client.inboxes.register(email, true);
-      await this.client.inboxes.startTest(email, 'e2e-signup-test');
-      console.log(`✓ Registered test inbox: ${email}`);
-      return true;
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          Accept: 'application/json',
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers,
+        },
+        signal: AbortSignal.timeout(5000),
+      });
     } catch (error) {
-      console.error(`✗ Failed to register inbox ${email}:`, error.message);
-      return false;
+      throw new Error(`Mailpit API at ${this.apiUrl} is unavailable: ${error.message}`, { cause: error });
     }
+
+    if (!response.ok) {
+      const details = await response.text();
+      throw new Error(`Mailpit API request failed (${response.status}): ${details}`);
+    }
+
+    return options.method === 'DELETE' ? null : response.json();
   }
 
-  /**
-   * Wait for and retrieve OTP from email
-   */
-  async waitForOTP(email, options = {}) {
-    if (!this.client) {
-      console.warn('FreeCustom.email client not initialized. Returning fallback OTP.');
-      return '123456';
+  async registerInbox(email) {
+    const deadline = Date.now() + 10000;
+    while (true) {
+      try {
+        await this.request('/api/v1/info');
+        break;
+      } catch (error) {
+        if (!error.cause || Date.now() >= deadline) {
+          throw error;
+        }
+        await delay(250);
+      }
     }
 
+    this.inboxes.add(email);
+    this.seenMessageIds.set(email, new Set());
+    return true;
+  }
+
+  async getEmails(email) {
+    this.assertRegistered(email);
+    const query = encodeURIComponent(`to:${email}`);
+    const { messages = [] } = await this.request(`/api/v1/search?query=${query}&limit=50`);
+    return Promise.all(messages.map(message => this.getMessage(message.ID)));
+  }
+
+  async getMessage(messageId) {
+    const message = await this.request(`/api/v1/message/${encodeURIComponent(messageId)}`);
+    return {
+      ...message,
+      id: message.ID,
+      subject: message.Subject || '',
+      from: message.From?.Address || '',
+      to: (message.To || []).map(address => address.Address),
+      html: message.HTML || '',
+      body: [message.Text, message.HTML].filter(Boolean).join('\n'),
+    };
+  }
+
+  async waitForOTP(email, options = {}) {
     const {
       timeoutMs = 30000,
       subject = 'Email Verification OTP',
-      retries = 3
     } = options;
+    this.assertRegistered(email);
 
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        console.log(`Waiting for OTP (attempt ${attempt}/${retries})...`);
-        const otp = await this.client.otp.waitFor(email, { 
-          timeoutMs,
-          subject 
-        });
-        console.log(`✓ Received OTP: ${otp}`);
-        return otp;
-      } catch (error) {
-        console.warn(`✗ Attempt ${attempt} failed:`, error.message);
-        if (attempt === retries) {
-          console.error('All attempts to retrieve OTP failed. Using fallback.');
-          return '123456'; // Fallback OTP
+    const seen = this.seenMessageIds.get(email);
+    const deadline = Date.now() + timeoutMs;
+
+    while (Date.now() < deadline) {
+      const emails = await this.getEmails(email);
+      for (const message of emails) {
+        if (seen.has(message.id) || !message.subject.includes(subject)) {
+          continue;
         }
-        // Wait before retry
-        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        seen.add(message.id);
+        const otp = this.extractOTPFromContent(message.body);
+        if (otp) {
+          return otp;
+        }
       }
+      await delay(1000);
     }
+
+    throw new Error(`Timed out after ${timeoutMs}ms waiting for an OTP email sent to ${email}.`);
   }
 
-  /**
-   * Get all emails for an inbox
-   */
-  async getEmails(email, options = {}) {
-    if (!this.client) {
-      console.warn('FreeCustom.email client not initialized.');
-      return [];
-    }
-
-    try {
-      const emails = await this.client.inboxes.getEmails(email, options);
-      return emails;
-    } catch (error) {
-      console.error('Failed to get emails:', error.message);
-      return [];
-    }
-  }
-
-  /**
-   * Clean up test inbox
-   */
   async cleanupInbox(email) {
-    if (!this.client) {
+    if (!this.inboxes.has(email)) {
       return;
     }
 
-    try {
-      await this.client.inboxes.delete(email);
-      console.log(`✓ Cleaned up inbox: ${email}`);
-    } catch (error) {
-      console.warn(`Failed to cleanup inbox ${email}:`, error.message);
-    }
+    const query = encodeURIComponent(`to:${email}`);
+    await this.request(`/api/v1/search?query=${query}`, { method: 'DELETE' });
+    this.inboxes.delete(email);
+    this.seenMessageIds.delete(email);
   }
 
-  /**
-   * Extract OTP from email content
-   */
   extractOTPFromContent(content) {
-    // Look for 6-digit numbers in the content
-    const otpPattern = /\b\d{6}\b/g;
-    const matches = content.match(otpPattern);
-    return matches ? matches[0] : null;
+    const match = String(content || '').match(/\b\d{6}\b/);
+    return match ? match[0] : null;
   }
 
-  /**
-   * Wait for email with specific subject
-   */
   async waitForEmail(email, subject, timeoutMs = 30000) {
-    if (!this.client) {
-      console.warn('FreeCustom.email client not initialized.');
-      return null;
-    }
+    const deadline = Date.now() + timeoutMs;
 
-    const startTime = Date.now();
-    while (Date.now() - startTime < timeoutMs) {
-      try {
-        const emails = await this.getEmails(email, { limit: 10 });
-        const matchingEmail = emails.find(e => 
-          e.subject && e.subject.includes(subject)
-        );
-        
-        if (matchingEmail) {
-          console.log(`✓ Found email with subject: ${subject}`);
-          return matchingEmail;
-        }
-      } catch (error) {
-        console.warn('Error checking emails:', error.message);
+    while (Date.now() < deadline) {
+      const emails = await this.getEmails(email);
+      const matchingEmail = emails.find(message =>
+        message.subject.toLowerCase().includes(subject.toLowerCase())
+      );
+
+      if (matchingEmail) {
+        return matchingEmail;
       }
-      
-      // Wait before checking again
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await delay(1000);
     }
 
-    console.warn(`Timeout waiting for email with subject: ${subject}`);
     return null;
+  }
+
+  assertRegistered(email) {
+    if (!this.inboxes.has(email)) {
+      throw new Error(`No Mailpit test inbox has been registered for ${email}.`);
+    }
   }
 }
 

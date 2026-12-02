@@ -1,14 +1,14 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../backend/utils/mongoUrl');
 
 async function dropMobileIndex() {
   console.log('\n🔧 Dropping stale mobile_1 index from users collection\n');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 
   await mongoose.connect(MONGO_URL);
-  console.log('✓ Connected to DB:', MONGO_URL);
+  console.log('✓ Connected to database:', mongoose.connection.name);
 
   const db = mongoose.connection.db;
   const collection = db.collection('users');

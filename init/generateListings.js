@@ -1,5 +1,5 @@
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
 const DEFAULT_COUNT = 60;
 const DEFAULT_FOCUS_COUNTRY = 'India';
 

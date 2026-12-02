@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { EmailHelper } = require('./helpers/email-helper');
 
-test.describe('Signup with FreeCustom.email Integration', () => {
+test.describe('Signup with Mailpit Integration', () => {
   let emailHelper;
   let testEmail;
   let testMobile;
@@ -117,6 +117,7 @@ test.describe('Signup with FreeCustom.email Integration', () => {
       'Email Verification OTP',
       45000
     );
+    expect(email).not.toBeNull();
 
     if (email) {
       console.log('✓ Email received');
@@ -125,7 +126,7 @@ test.describe('Signup with FreeCustom.email Integration', () => {
       
       // Verify email content
       expect(email.subject).toContain('Email Verification OTP');
-      expect(email.subject).toContain('Wanderlust');
+      expect(email.subject).toContain('UrbanNest');
       
       // Extract OTP from content
       const otp = emailHelper.extractOTPFromContent(email.body || email.html);
@@ -214,19 +215,15 @@ test.describe('Email Service Integration Tests', () => {
     emailHelper = new EmailHelper();
   });
 
-  test('verify FreeCustom.email service is accessible', async () => {
-    if (!process.env.FCE_API_KEY) {
-      test.skip('FCE_API_KEY not set, skipping service test');
-    }
-
+  test('verify Mailpit service is accessible', async () => {
     const testEmail = emailHelper.generateTestEmail();
-    const registered = await emailHelper.registerInbox(testEmail);
-    
-    expect(registered).toBe(true);
-    console.log('✓ FreeCustom.email service is accessible');
-
-    // Cleanup
-    await emailHelper.cleanupInbox(testEmail);
+    try {
+      const registered = await emailHelper.registerInbox(testEmail);
+      expect(registered).toBe(true);
+      console.log('✓ Mailpit service is accessible');
+    } finally {
+      await emailHelper.cleanupInbox(testEmail);
+    }
   });
 
   test('verify email helper generates unique addresses', () => {
@@ -234,8 +231,8 @@ test.describe('Email Service Integration Tests', () => {
     const email2 = emailHelper.generateTestEmail();
     
     expect(email1).not.toBe(email2);
-    expect(email1).toMatch(/@ditapi\.info$/);
-    expect(email2).toMatch(/@ditapi\.info$/);
+    expect(email1).toMatch(/@example\.test$/);
+    expect(email2).toMatch(/@example\.test$/);
     console.log('✓ Email helper generates unique addresses');
   });
 });

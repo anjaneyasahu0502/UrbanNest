@@ -26,11 +26,14 @@ const flash = require('connect-flash');
 const cookieParser = require('cookie-parser');
 const authRouter = require('./routes/auth.js');
 
-const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/urbannest";
+const MONGO_URL = process.env.MONGO_URL;
 
 async function main(){
+    if (!MONGO_URL) {
+        throw new Error("MONGO_URL must be configured.");
+    }
     await mongoose.connect(MONGO_URL);
-    console.log("connected to DB");
+    console.log(`Connected to MongoDB: ${mongoose.connection.host}/${mongoose.connection.name}`);
 }
 
 if (require.main === module) {

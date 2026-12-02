@@ -1,30 +1,49 @@
 <% layout('/layouts/boilerplate.ejs') %>
-<section class="container py-4">
-  <h1 class="h3 mb-4">Host Bookings Calendar</h1>
+<section class="host-dashboard py-2">
+  <header class="dashboard-page-heading mb-4">
+    <div>
+      <p class="home-eyebrow"><span></span> Your hosting space</p>
+      <h1>Host calendar</h1>
+      <p class="text-muted mb-0">Keep track of reservations and availability across your places.</p>
+    </div>
+    <a class="btn btn-outline-urbannest" href="/listings"><i class="bi bi-buildings me-2"></i>Explore listings</a>
+  </header>
 
   <% if (!listingCalendars.length) { %>
-    <p class="text-muted">You don't have any listings yet.</p>
+    <div class="card dashboard-panel host-empty-state">
+      <div class="card-body text-center py-5 px-4">
+        <span class="host-empty-icon"><i class="bi bi-calendar2-week"></i></span>
+        <h2 class="h4 mt-3">Your calendar is ready</h2>
+        <p class="text-muted mb-0">There are no listings to manage just yet.</p>
+      </div>
+    </div>
   <% } %>
 
   <% listingCalendars.forEach(entry => { %>
-    <div class="card mb-4">
-      <div class="card-body">
-        <h4><a href="/listings/<%= entry.listing._id %>"><%= entry.listing.title %></a></h4>
-        <p class="text-muted mb-3"><%= entry.listing.location || '' %></p>
+    <div class="card dashboard-panel host-listing-panel mb-4">
+      <div class="card-body p-4 p-lg-5">
+        <div class="host-listing-heading">
+          <div>
+            <p class="host-listing-kicker">Your place</p>
+            <h2><a href="/listings/<%= entry.listing._id %>"><%= entry.listing.title %></a></h2>
+            <p class="text-muted mb-0"><i class="bi bi-geo-alt me-1"></i><%= entry.listing.location || '' %></p>
+          </div>
+          <a class="btn btn-sm btn-outline-secondary" href="/listings/<%= entry.listing._id %>">View listing <i class="bi bi-arrow-up-right ms-1"></i></a>
+        </div>
         <div class="calendar-legend mb-3" aria-label="Calendar legend">
           <span class="legend-item"><span class="legend-swatch legend-available"></span> Available</span>
           <span class="legend-item"><span class="legend-swatch legend-booked"></span> Booked</span>
         </div>
         <div class="host-calendar" data-listing-id="<%= entry.listing._id %>" data-offset="0">
-          <div class="mb-2">
-            <button class="btn btn-sm btn-outline-secondary btn-prev">&larr; Prev</button>
-            <button class="btn btn-sm btn-outline-secondary btn-next">Next &rarr;</button>
+          <div class="host-calendar-controls mb-3">
+            <button class="btn btn-sm btn-outline-secondary btn-prev" type="button" aria-label="Previous months"><i class="bi bi-arrow-left me-1"></i>Prev</button>
+            <button class="btn btn-sm btn-outline-secondary btn-next" type="button" aria-label="Next months">Next<i class="bi bi-arrow-right ms-1"></i></button>
           </div>
-          <div class="d-flex gap-3 flex-wrap months">
+          <div class="d-flex gap-3 flex-wrap months host-calendar-months">
             <% entry.months.forEach(m => { %>
-              <div class="calendar border p-2">
-                <div class="text-center fw-bold"><%= new Date(m.year, m.month, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' }) %></div>
-                <table class="table table-sm mb-0">
+              <div class="calendar-card">
+                <div class="calendar-title text-center fw-bold"><%= new Date(m.year, m.month, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' }) %></div>
+                <table class="table table-sm mb-0 calendar-table">
                   <thead>
                     <tr>
                       <th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th>

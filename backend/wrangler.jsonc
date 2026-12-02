@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "urbannest",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "limits": {
+    "cpu_ms": 10
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "URBANNEST_APP",
+        "class_name": "UrbanNestApp"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_classes": ["UrbanNestApp"]
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "CF_WORKER": "true",
+    "NODE_ENV": "production"
+  }
+}

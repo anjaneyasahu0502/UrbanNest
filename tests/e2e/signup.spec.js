@@ -1,36 +1,32 @@
 const { test, expect } = require('@playwright/test');
-const { FreecustomEmailClient } = require('freecustom-email');
-
-// Initialize FreeCustom.email client
-const fce = new FreecustomEmailClient({ 
-  apiKey: process.env.FCE_API_KEY || '' 
-});
+const { EmailHelper } = require('./helpers/email-helper');
 
 test.describe('Signup with Email and Mobile OTP Verification', () => {
+  let emailHelper;
   let testInbox;
   let testMobile;
   let testUsername;
 
+  test.beforeAll(() => {
+    emailHelper = new EmailHelper();
+  });
+
   test.beforeEach(async () => {
-    // Generate unique test data
     const timestamp = Date.now();
-    testInbox = `pw-test-${timestamp}@ditapi.info`;
+    testInbox = emailHelper.generateTestEmail();
     testMobile = `+1${Math.floor(2000000000 + Math.random() * 7999999999)}`;
     testUsername = `testuser${timestamp}`;
+  });
 
-    // Register inbox with FreeCustom.email if API key is available
-    if (process.env.FCE_API_KEY) {
-      try {
-        await fce.inboxes.register(testInbox, true);
-        await fce.inboxes.startTest(testInbox, 'e2e-signup');
-        console.log(`Registered test inbox: ${testInbox}`);
-      } catch (error) {
-        console.warn('FreeCustom.email registration failed:', error.message);
-      }
+  test.afterEach(async () => {
+    if (testInbox) {
+      await emailHelper.cleanupInbox(testInbox);
     }
   });
 
   test('should complete full signup flow with email and mobile OTP', async ({ page }) => {
+    await emailHelper.registerInbox(testInbox);
+
     // Step 1: Navigate to registration page
     await page.goto('/auth/register');
     await expect(page).toHaveURL(/.*\/auth\/register/);
@@ -50,26 +46,11 @@ test.describe('Signup with Email and Mobile OTP Verification', () => {
     await expect(page).toHaveURL(/.*\/auth\/verify-otp/, { timeout: 10000 });
     await expect(page.locator('h1')).toContainText('Verify Your Account');
 
-    // Step 5: Wait for and retrieve email OTP
-    let emailOTP;
-    if (process.env.FCE_API_KEY) {
-      try {
-        console.log('Waiting for email OTP...');
-        emailOTP = await fce.otp.waitFor(testInbox, { 
-          timeoutMs: 30000,
-          subject: 'Email Verification OTP'
-        });
-        console.log(`Received email OTP: ${emailOTP}`);
-      } catch (error) {
-        console.warn('Failed to get OTP from FreeCustom.email:', error.message);
-        // Fallback: check console logs or use test OTP
-        emailOTP = '123456'; // Fallback for testing
-      }
-    } else {
-      // If no API key, use console logs or manual input
-      console.log('No FCE_API_KEY found. Check server console for OTPs.');
-      emailOTP = '123456'; // Fallback
-    }
+    console.log('Waiting for email OTP...');
+    const emailOTP = await emailHelper.waitForOTP(testInbox, {
+      timeoutMs: 30000,
+      subject: 'Email Verification OTP',
+    });
 
     // For mobile OTP, we'll need to check server console
     // In production, you'd integrate with Twilio or similar
@@ -164,10 +145,11 @@ test.describe('Signup with Email and Mobile OTP Verification', () => {
     await page.fill('input[name="mobileOTP"]', '000000');
     await page.click('button[type="submit"]');
 
-    // Should show error message
+    // Failed verification deletes the incomplete account and returns to signup.
+    await expect(page).toHaveURL(/.*\/auth\/register/);
     const errorMessage = page.locator('.alert-danger');
     await expect(errorMessage).toBeVisible();
-    await expect(errorMessage).toContainText(/Invalid.*OTP/i);
+    await expect(errorMessage).toContainText(/Invalid.*OTP.*account was removed/i);
   });
 
   test('should allow resending OTP', async ({ page }) => {

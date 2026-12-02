@@ -1,7 +1,7 @@
 const Listing = require('../models/listing.js');
+const getGroqClient = require('./groqClient.js');
 
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -173,40 +173,28 @@ function buildLocalAnalysis(query) {
 }
 
 async function analyzeWithGroq(query) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
+    const groq = getGroqClient();
+    if (!groq) {
         return buildLocalAnalysis(query);
     }
 
-    const response = await fetch(GROQ_API_URL, {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            model: GROQ_MODEL,
-            temperature: 0.2,
-            response_format: { type: 'json_object' },
-            messages: [
-                {
-                    role: 'system',
-                    content: 'Return only valid JSON for a travel search assistant. Extract city, country, placeDisplay, and keyword filters from the user query.',
-                },
-                {
-                    role: 'user',
-                    content: `Interpret this travel search query: "${query}". Return JSON with keys canonicalQuery, placeDisplay, city, country, intent, keywords, cities, countries, and note. intent must be one of city, country, or general. keywords, cities, and countries must be arrays of strings. placeDisplay should be a user-friendly location label like "New Delhi, India" when possible.`,
-                },
-            ],
-        }),
+    const completion = await groq.chat.completions.create({
+        model: GROQ_MODEL,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+            {
+                role: 'system',
+                content: 'Return only valid JSON for a travel search assistant. Extract city, country, placeDisplay, and keyword filters from the user query.',
+            },
+            {
+                role: 'user',
+                content: `Interpret this travel search query: "${query}". Return JSON with keys canonicalQuery, placeDisplay, city, country, intent, keywords, cities, countries, and note. intent must be one of city, country, or general. keywords, cities, and countries must be arrays of strings. placeDisplay should be a user-friendly location label like "New Delhi, India" when possible.`,
+            },
+        ],
     });
 
-    if (!response.ok) {
-        throw new Error(`Groq request failed with ${response.status}`);
-    }
-
-    const data = await response.json();
-    const content = data?.choices?.[0]?.message?.content || '{}';
+    const content = completion?.choices?.[0]?.message?.content || '{}';
 
     try {
         const parsed = JSON.parse(content);
@@ -359,7 +347,7 @@ async function getSearchAssistant(query) {
     } catch (_err) {
         analysis = buildLocalAnalysis(trimmed);
     }
-    const listings = await Listing.find({})
+    const listings = await Listing.find({ listingType: { $ne: 'sale' } })
         .select('title location country price image')
         .sort({ _id: -1 })
         .limit(100);

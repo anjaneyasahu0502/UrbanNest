@@ -3,13 +3,17 @@ require('dotenv').config();
 const User = require('../models/user');
 const bcrypt = require('bcrypt');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../backend/utils/mongoUrl');
 
-const ADMIN_EMAIL    = 'anjaneyasahu0502@gmail.com';
-const ADMIN_USERNAME = 'anjaneya0502';
-const ADMIN_PASSWORD = 'b8=Yp&7Fc#0J';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 async function main() {
+  if (![ADMIN_EMAIL, ADMIN_USERNAME, ADMIN_PASSWORD].every(Boolean)) {
+    throw new Error('ADMIN_EMAIL, ADMIN_USERNAME, and ADMIN_PASSWORD must be set.');
+  }
+
   await mongoose.connect(MONGO_URL);
   console.log('Connected to DB');
 
@@ -32,9 +36,7 @@ async function main() {
       await admin.save();
       console.log(`✅ Created admin account`);
       console.log(`   username : ${ADMIN_USERNAME}`);
-      console.log(`   email    : ${ADMIN_EMAIL}`);
-      console.log(`   password : ${ADMIN_PASSWORD}`);
-    } else {
+      console.log(`   email    : ${ADMIN_EMAIL}`);    } else {
       // Ensure critical fields are correct
       admin.role          = 'admin';
       admin.emailVerified = true;
@@ -45,9 +47,7 @@ async function main() {
       await admin.save();
       console.log(`✅ Admin account updated`);
       console.log(`   username : ${ADMIN_USERNAME}`);
-      console.log(`   email    : ${ADMIN_EMAIL}`);
-      console.log(`   password : ${ADMIN_PASSWORD}`);
-    }
+      console.log(`   email    : ${ADMIN_EMAIL}`);    }
   } finally {
     await mongoose.disconnect();
     console.log('Disconnected from DB');

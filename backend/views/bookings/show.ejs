@@ -1,24 +1,54 @@
 <% layout('/layouts/boilerplate.ejs') %>
-<section class="card p-4">
-  <h2 class="h4">Booking Details</h2>
-  <p><strong>Listing:</strong> <a href="/listings/<%= booking.listing._id %>"><%= booking.listing.title %></a></p>
-  <p><strong>Guest:</strong> <%= booking.user.username || booking.user.email || 'Guest' %></p>
-  <p><strong>Dates:</strong> <%= new Date(booking.checkIn).toLocaleDateString() %> - <%= new Date(booking.checkOut).toLocaleDateString() %></p>
-  <p><strong>Total:</strong> &#8377; <%= booking.totalPrice.toLocaleString() %></p>
-  <p><strong>Paid:</strong> <%= booking.paid ? 'Yes' : 'No' %></p>
-  <p><strong>Status:</strong> <%= booking.status %></p>
+<section class="booking-details-page">
+  <header class="dashboard-page-heading mb-4">
+    <div>
+      <p class="home-eyebrow"><span></span> Reservation</p>
+      <h1>Booking details</h1>
+      <p class="text-muted mb-0">Your stay, dates, and payment details.</p>
+    </div>
+    <span class="booking-status <%= booking.paid ? 'booking-status-paid' : 'booking-status-pending' %>">
+      <%= booking.paid ? 'Paid' : 'Payment pending' %>
+    </span>
+  </header>
 
-  <div class="mt-3">
+  <div class="card dashboard-panel">
+    <div class="card-body p-4 p-md-5">
+      <div class="booking-detail-grid">
+        <div class="booking-detail-item">
+          <span>Place</span>
+          <a href="/listings/<%= booking.listing._id %>"><%= booking.listing.title %></a>
+        </div>
+        <div class="booking-detail-item">
+          <span>Guest</span>
+          <strong><%= booking.user.username || booking.user.email || 'Guest' %></strong>
+        </div>
+        <div class="booking-detail-item">
+          <span>Dates</span>
+          <strong><%= new Date(booking.checkIn).toLocaleDateString() %> - <%= new Date(booking.checkOut).toLocaleDateString() %></strong>
+        </div>
+        <div class="booking-detail-item">
+          <span>Total</span>
+          <strong>&#8377; <%= booking.totalPrice.toLocaleString('en-IN') %></strong>
+        </div>
+        <div class="booking-detail-item booking-detail-status">
+          <span>Booking status</span>
+          <strong class="text-capitalize"><%= booking.status %></strong>
+        </div>
+      </div>
+
+      <div class="booking-detail-actions mt-4">
     <% if (isOwner || isHost) { %>
       <form method="POST" action="/bookings/<%= booking._id %>?_method=DELETE" class="d-inline" onsubmit="return confirm('Cancel this booking?');">
-        <button class="btn btn-outline-danger">Cancel Booking</button>
+        <button class="btn btn-outline-danger" type="submit">Cancel Booking</button>
       </form>
     <% } %>
 
     <% if (isHost && booking.paid && booking.stripeSessionId) { %>
       <form method="POST" action="/bookings/<%= booking._id %>/refund" class="d-inline ms-2" onsubmit="return confirm('Issue a refund?');">
-        <button class="btn btn-outline-warning">Issue Refund</button>
+        <button class="btn btn-outline-warning" type="submit">Issue Refund</button>
       </form>
     <% } %>
+      </div>
+    </div>
   </div>
 </section>

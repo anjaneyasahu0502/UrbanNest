@@ -1,38 +1,43 @@
 const { test, expect } = require('@playwright/test');
-const { FreecustomEmailClient } = require('freecustom-email');
+const { EmailHelper } = require('./helpers/email-helper');
+const { SignupHelper } = require('./helpers/signup-helper');
 
-// Initialize FreeCustom.email client
-const fce = process.env.FCE_API_KEY
-  ? new FreecustomEmailClient({ apiKey: process.env.FCE_API_KEY })
-  : null;
-
-test.describe('Signup with Email OTP Verification', () => {
+test.describe('Signup with email OTP verification', () => {
+  let emailHelper;
+  let signupHelper;
   let testInbox;
   let testUsername;
 
-  test.beforeEach(async () => {
-    // Generate unique test data
-    const timestamp = Date.now();
-    testInbox = `pw-test-${timestamp}@ditapi.info`;
-    testUsername = `testuser${timestamp}`;
+  test.beforeAll(async () => {
+    emailHelper = new EmailHelper();
+    signupHelper = new SignupHelper();
+    await signupHelper.connect();
+  });
 
-    // Register inbox with FreeCustom.email if API key is available
-    if (fce) {
-      try {
-        await fce.inboxes.register(testInbox, true);
-        await fce.inboxes.startTest(testInbox, 'e2e-signup');
-        console.log(`Registered test inbox: ${testInbox}`);
-      } catch (error) {
-        console.warn('FreeCustom.email registration failed:', error.message);
-      }
+  test.beforeEach(async () => {
+    const timestamp = Date.now();
+    testInbox = emailHelper.generateTestEmail();
+    await emailHelper.registerInbox(testInbox);
+    testUsername = `testuser${timestamp}`;
+  });
+
+  test.afterEach(async () => {
+    if (testInbox) {
+      await signupHelper.cleanupTestUser(testInbox);
+      await emailHelper.cleanupInbox(testInbox);
     }
   });
 
-  test('should complete full signup flow with email and mobile OTP', async ({ page }) => {
+  test.afterAll(async () => {
+    await signupHelper.close();
+  });
+
+  test('should complete full signup flow with email OTP', async ({ page }) => {
     // Step 1: Navigate to registration page
     await page.goto('/auth/register');
     await expect(page).toHaveURL(/.*\/auth\/register/);
     await expect(page.locator('h1')).toContainText('Create Account');
+    await expect(page.locator('input[name="phone"]')).toHaveCount(0);
 
     // Step 2: Fill registration form
     await page.fill('input[name="username"]', testUsername);
@@ -47,28 +52,7 @@ test.describe('Signup with Email OTP Verification', () => {
     await expect(page).toHaveURL(/.*\/auth\/verify-otp/, { timeout: 10000 });
     await expect(page.locator('h1')).toContainText('Verify Your Account');
 
-    // Step 5: Wait for and retrieve email OTP
-    let emailOTP;
-    if (fce) {
-      try {
-        console.log('Waiting for email OTP...');
-        emailOTP = await fce.otp.waitFor(testInbox, { 
-          timeoutMs: 30000,
-          subject: 'Email Verification OTP - UrbanNest'
-        });
-        console.log(`Received email OTP: ${emailOTP}`);
-      } catch (error) {
-        console.warn('Failed to get OTP from FreeCustom.email:', error.message);
-        // Fallback: check console logs or use test OTP
-        emailOTP = '123456'; // Fallback for testing
-      }
-    } else {
-      // If no API key, use console logs or manual input
-      console.log('No FCE_API_KEY found. Check server console for OTPs.');
-      emailOTP = '123456'; // Fallback
-    }
-
-    // Step 6: Enter OTPs
+    const emailOTP = await emailHelper.waitForOTP(testInbox);
     await page.fill('input[name="emailOTP"]', emailOTP);
 
     // Step 7: Submit OTP verification
@@ -78,7 +62,7 @@ test.describe('Signup with Email OTP Verification', () => {
     await expect(page).toHaveURL(/.*\/auth\/login/, { timeout: 10000 });
     
     // Check for success message
-    const successMessage = page.locator('.alert-success');
+    const successMessage = page.locator('section .alert-success');
     await expect(successMessage).toBeVisible();
     await expect(successMessage).toContainText(/Registration successful|Please log in/i);
 
@@ -91,8 +75,9 @@ test.describe('Signup with Email OTP Verification', () => {
     await expect(page).toHaveURL(/.*\/listings/, { timeout: 10000 });
     
     // Verify user is logged in (check for logout button or user menu)
-    const logoutButton = page.locator('form[action="/auth/logout"]');
-    await expect(logoutButton).toBeVisible();
+    const userMenu = page.locator('#userDropdown');
+    await expect(userMenu).toBeVisible();
+    await expect(userMenu).toContainText(testUsername);
   });
 
   test('should show error for duplicate email', async ({ page }) => {
@@ -116,7 +101,7 @@ test.describe('Signup with Email OTP Verification', () => {
     await page.getByRole('button', { name: 'Sign Up' }).click();
 
     // Should show error message
-    const errorMessage = page.locator('.alert-danger');
+    const errorMessage = page.locator('section .alert-danger');
     await expect(errorMessage).toBeVisible();
     await expect(errorMessage).toContainText(/Email already registered/i);
   });
@@ -130,7 +115,7 @@ test.describe('Signup with Email OTP Verification', () => {
     await page.getByRole('button', { name: 'Sign Up' }).click();
 
     // Should show error message
-    const errorMessage = page.locator('.alert-danger');
+    const errorMessage = page.locator('section .alert-danger');
     await expect(errorMessage).toBeVisible();
     await expect(errorMessage).toContainText(/Passwords do not match/i);
   });
@@ -149,16 +134,16 @@ test.describe('Signup with Email OTP Verification', () => {
 
     // Enter wrong OTPs
     await page.fill('input[name="emailOTP"]', '000000');
-    await page.getByRole('button', { name: 'Sign Up' }).click();
+    await page.getByRole('button', { name: 'Verify & Complete Registration' }).click();
 
-    // Should show error message
-    const errorMessage = page.locator('.alert-danger');
+    // Failed verification deletes the incomplete account and returns to signup.
+    await expect(page).toHaveURL(/.*\/auth\/register/);
+    const errorMessage = page.locator('section .alert-danger');
     await expect(errorMessage).toBeVisible();
-    await expect(errorMessage).toContainText(/Invalid.*OTP/i);
+    await expect(errorMessage).toContainText(/Invalid.*OTP.*account was removed/i);
   });
 
   test('should allow resending OTP', async ({ page }) => {
-    // Register user
     await page.goto('/auth/register');
     await page.fill('input[name="username"]', testUsername);
     await page.fill('input[name="email"]', testInbox);
@@ -168,15 +153,17 @@ test.describe('Signup with Email OTP Verification', () => {
 
     // Wait for OTP page
     await expect(page).toHaveURL(/.*\/auth\/verify-otp/);
+    await emailHelper.waitForOTP(testInbox);
 
     // Click resend button
     const resendButton = page.locator('button:has-text("Resend")');
     await resendButton.click();
 
     // Should show success message
-    const successMessage = page.locator('.alert-success');
+    const successMessage = page.locator('section .alert-success');
     await expect(successMessage).toBeVisible();
-    await expect(successMessage).toContainText(/OTPs resent/i);
+    await expect(successMessage).toContainText(/code resent/i);
+    await emailHelper.waitForOTP(testInbox);
   });
 
   test('should navigate between login and signup pages', async ({ page }) => {
@@ -202,7 +189,7 @@ test.describe('Signup with Email OTP Verification', () => {
     await page.fill('input[name="email"]', testInbox);
     await page.fill('input[name="password"]', 'Str0ng!Pass#99');
     await page.fill('input[name="confirmPassword"]', 'Str0ng!Pass#99');
-    await page.getByRole('button', { name: 'Sign In' }).click();
+    await page.getByRole('button', { name: 'Sign Up' }).click();
 
     // Wait for OTP page
     await expect(page).toHaveURL(/.*\/auth\/verify-otp/);
@@ -214,9 +201,9 @@ test.describe('Signup with Email OTP Verification', () => {
     await page.getByRole('button', { name: 'Sign In' }).click();
 
     // Should show error message
-    const errorMessage = page.locator('.alert-danger');
+    const errorMessage = page.locator('section .alert-danger');
     await expect(errorMessage).toBeVisible();
-    await expect(errorMessage).toContainText(/verify.*email/i);
+    await expect(errorMessage).toContainText(/verify.*account/i);
   });
 });
 

@@ -1,4 +1,5 @@
 const { chromium } = require('@playwright/test');
+require('dotenv').config();
 
 (async () => {
   const browser = await chromium.launch({ headless: true });
@@ -20,7 +21,8 @@ const { chromium } = require('@playwright/test');
   console.log('On register page, URL:', page.url());
 
   await page.fill('input[name="username"]', `testdbg${Date.now()}`);
-  await page.fill('input[name="email"]', `testdbg${Date.now()}@ditapi.info`);
+  const emailDomain = 'example.test';
+  await page.fill('input[name="email"]', `testdbg${Date.now()}@${emailDomain}`);
   await page.fill('input[name="password"]', 'Str0ng!Pass#99');
   await page.fill('input[name="confirmPassword"]', 'Str0ng!Pass#99');
 

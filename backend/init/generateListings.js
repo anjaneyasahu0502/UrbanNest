@@ -1,5 +1,5 @@
-const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const getGroqClient = require('../utils/groqClient.js');
 const DEFAULT_COUNT = 60;
 const DEFAULT_FOCUS_COUNTRY = 'India';
 
@@ -235,8 +235,8 @@ async function makeFallbackListing(place, index, pexels) {
 }
 
 async function requestBatchFromGroq(places) {
-    const apiKey = process.env.GROQ_API_KEY;
-    if (!apiKey) {
+    const groq = getGroqClient();
+    if (!groq) {
         return null;
     }
 
@@ -244,47 +244,35 @@ async function requestBatchFromGroq(places) {
         .map((place, index) => `${index + 1}. ${place.city}, ${place.country}${place.hint ? ` (${place.hint})` : ''}`)
         .join('\n');
 
-    const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            model: MODEL,
-            temperature: 0.8,
-            response_format: { type: 'json_object' },
-            messages: [
-                {
-                    role: 'system',
-                    content: 'You generate realistic urban accommodation listings for India using only real places. Return only valid JSON.',
-                },
-                {
-                    role: 'user',
-                    content: [
-                        'Create one listing for each place below.',
-                        'Use the places in the exact same order as provided.',
-                        'Return a JSON object with a listings array.',
-                        'Each listing must have title, description, price, location, country.',
-                        'Location and country must match the provided place exactly.',
-                        'Use neighborhood hints only for flavor in title/description, never as location value.',
-                        'Make the title varied and natural.',
-                        'Descriptions should be 2 sentences and feel like a real short-stay listing.',
-                        'Prices should be integers and realistic for the market.',
-                        '',
-                        promptLines,
-                    ].join('\n'),
-                },
-            ],
-        }),
+    const completion = await groq.chat.completions.create({
+        model: MODEL,
+        temperature: 0.8,
+        response_format: { type: 'json_object' },
+        messages: [
+            {
+                role: 'system',
+                content: 'You generate realistic urban accommodation listings for India using only real places. Return only valid JSON.',
+            },
+            {
+                role: 'user',
+                content: [
+                    'Create one listing for each place below.',
+                    'Use the places in the exact same order as provided.',
+                    'Return a JSON object with a listings array.',
+                    'Each listing must have title, description, price, location, country.',
+                    'Location and country must match the provided place exactly.',
+                    'Use neighborhood hints only for flavor in title/description, never as location value.',
+                    'Make the title varied and natural.',
+                    'Descriptions should be 2 sentences and feel like a real short-stay listing.',
+                    'Prices should be integers and realistic for the market.',
+                    '',
+                    promptLines,
+                ].join('\n'),
+            },
+        ],
     });
 
-    if (!response.ok) {
-        throw new Error(`xAI seed request failed with ${response.status}`);
-    }
-
-    const data = await response.json();
-    const content = data?.choices?.[0]?.message?.content;
+    const content = completion?.choices?.[0]?.message?.content;
     const parsed = safeParseJson(content);
 
     return Array.isArray(parsed?.listings) ? parsed.listings : null;

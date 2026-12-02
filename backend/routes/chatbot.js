@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const getGroqClient = require('../utils/groqClient');
 
 // Sahayata Chatbot - India Travel Assistant
 router.get('/', (req, res) => {
@@ -8,29 +9,25 @@ router.get('/', (req, res) => {
 
 router.post('/ask', async (req, res) => {
   try {
-    const { message } = req.body;
+    const message = req.body?.message;
     
-    if (!message) {
-      return res.status(400).json({ error: 'Message is required' });
+    if (typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({
+        response: 'Please enter a message before asking Sahayata.',
+        error: true,
+      });
     }
 
-    // Check if Groq API is configured
-    if (!process.env.GROQ_API_KEY) {
+    const groq = getGroqClient();
+    if (!groq) {
       return res.json({
         response: 'Sahayata Chatbot: I am currently unavailable. Please configure my GROQ_API_KEY in your environment variables.',
         error: true
       });
     }
 
-    // Call Groq API
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    const completion = await groq.chat.completions.create({
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
         messages: [
           {
             role: 'system',
@@ -64,60 +61,57 @@ Always prioritize accuracy and helpfulness. If you don't know something, say so 
           },
           {
             role: 'user',
-            content: message
+            content: message.trim()
           }
         ],
         temperature: 0.7,
         max_tokens: 600
-      })
     });
 
-    if (!response.ok) {
-      const errorData = await response.text();
-      console.error('Groq API error status:', response.status);
-      console.error('Groq API error details:', errorData);
-      
-      // Provide more specific error messages
-      if (response.status === 401) {
-        return res.json({
-          response: 'Sahayata Chatbot: Authentication failed. Please check if your GROQ_API_KEY is valid. 🔑',
-          error: true
-        });
-      } else if (response.status === 429) {
-        return res.json({
-          response: 'Sahayata Chatbot: Rate limit exceeded or quota reached. Please wait a moment and try again. ⏳',
-          error: true
-        });
-      }
-      
-      return res.json({
-        response: `Sahayata Chatbot: I'm having trouble connecting (Error ${response.status}). Please try again in a moment. 🙏`,
-        error: true
+    const aiResponse = completion?.choices?.[0]?.message?.content;
+    if (typeof aiResponse !== 'string' || !aiResponse.trim()) {
+      console.error('Groq API response did not contain assistant message content.');
+      return res.status(502).json({
+        response: 'Sahayata Chatbot: I could not generate a response. Please try again.',
+        error: true,
       });
     }
 
-    const data = await response.json();
-    const aiResponse = data.choices[0]?.message?.content || 'Sahayata Chatbot: I apologize, but I couldn\'t generate a response. Please try again.';
-
     res.json({
-      response: aiResponse,
+      response: aiResponse.trim(),
       error: false
     });
 
   } catch (error) {
     console.error('Chatbot error:', error.message);
-    console.error('Error stack:', error.stack);
-    
-    // Provide more helpful error messages
-    if (error.message.includes('fetch') || error.name === 'TypeError') {
+
+    if (error.status === 401) {
+      return res.json({
+        response: 'Sahayata Chatbot: Authentication failed. Please check if your GROQ_API_KEY is valid. 🔑',
+        error: true
+      });
+    }
+    if (error.status === 429) {
+      return res.json({
+        response: 'Sahayata Chatbot: Rate limit exceeded or quota reached. Please wait a moment and try again. ⏳',
+        error: true
+      });
+    }
+    if (error instanceof SyntaxError) {
+      return res.status(502).json({
+        response: 'Sahayata Chatbot: The AI service returned an unexpected response. Please try again shortly.',
+        error: true,
+      });
+    }
+    if (error.message.includes('fetch') || error.name === 'TypeError' || error.name === 'APIConnectionError') {
       return res.status(500).json({
-        response: `Sahayata Chatbot: Network error reaching Groq API — ${error.message}. 🌐`,
+        response: 'Sahayata Chatbot: Network error reaching the AI service. Please check your connection and try again. 🌐',
         error: true
       });
     }
     
     res.status(500).json({
-      response: `Sahayata Chatbot: Error — ${error.message} 🙏`,
+      response: 'Sahayata Chatbot: An unexpected error occurred. Please try again. 🙏',
       error: true
     });
   }

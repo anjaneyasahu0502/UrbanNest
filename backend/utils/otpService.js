@@ -1,147 +1,114 @@
 const nodemailer = require('nodemailer');
+const sgMail = require('@sendgrid/mail');
 
-// Email transporter configuration
 let emailTransporter = null;
 
+function isLocalMailpit() {
+  const host = (process.env.EMAIL_HOST || '').toLowerCase();
+  return ['localhost', '127.0.0.1', '::1'].includes(host)
+    && Number(process.env.EMAIL_PORT) === 1025;
+}
+
+function getSendGridConfiguration() {
+  const apiKey = process.env.SENDGRID_API_KEY;
+  const fromEmail = process.env.SENDGRID_FROM_EMAIL;
+  const isConfigured = apiKey || fromEmail || process.env.SENDGRID_FROM_NAME;
+
+  if (!isConfigured) {
+    return null;
+  }
+  if (!apiKey) {
+    throw new Error('SendGrid is not configured. Set SENDGRID_API_KEY.');
+  }
+  if (!fromEmail) {
+    throw new Error('SendGrid is not configured. Set SENDGRID_FROM_EMAIL to a verified sender address.');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
+    throw new Error('SENDGRID_FROM_EMAIL must be a valid email address.');
+  }
+
+  return {
+    apiKey,
+    fromEmail,
+    fromName: process.env.SENDGRID_FROM_NAME || 'UrbanNest',
+  };
+}
+
 function getEmailTransporter() {
-  if (!emailTransporter && process.env.EMAIL_USER && process.env.EMAIL_PASSWORD) {
+  if (!emailTransporter && isLocalMailpit()) {
     emailTransporter = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.EMAIL_PORT) || 587,
+      host: process.env.EMAIL_HOST,
+      port: Number(process.env.EMAIL_PORT),
       secure: false,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD,
-      },
     });
   }
   return emailTransporter;
 }
 
-// Send OTP via Email
+function createMessage(email, otp, fromName) {
+  const subject = 'Email Verification OTP - UrbanNest';
+  const text = [
+    'UrbanNest - Email Verification',
+    '',
+    `Your verification code is: ${otp}`,
+    '',
+    'This code expires in 10 minutes.',
+    'If you did not request this code, you can ignore this email.',
+  ].join('\n');
+  const html = [
+    '<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">',
+    `<h1>${fromName}</h1>`,
+    '<p>Use this code to verify your email address:</p>',
+    `<p style="font-size: 32px; font-weight: bold; letter-spacing: 8px;">${otp}</p>`,
+    '<p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>',
+    '</div>',
+  ].join('');
+
+  return {
+    to: email,
+    subject,
+    text,
+    html,
+  };
+}
+
 async function sendEmailOTP(email, otp) {
   try {
-    const transporter = getEmailTransporter();
-    
-    if (!transporter) {
-      console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      console.log('📧 Email not configured. OTP for', email);
-      console.log('🔐 OTP:', otp);
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-      return { success: true, message: 'Email service not configured. Check console for OTP.' };
+    if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
+      throw new Error('Email verification code must be exactly six digits.');
     }
 
-    const mailOptions = {
-      from: `"UrbanNest" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: 'Email Verification OTP - UrbanNest',
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; margin-bottom: 30px; background: linear-gradient(to right, #FF9933 0%, #FFFFFF 50%, #138808 100%); padding: 20px; border-radius: 10px;">
-            <h1 style="color: #000080; margin: 0; font-size: 32px;">🏙️ UrbanNest</h1>
-            <p style="color: #333; margin: 5px 0; font-weight: 600;">India's Premier Urban Accommodation Platform</p>
-          </div>
-          
-          <div style="background-color: #FFF5E6; border-radius: 10px; padding: 30px; margin-bottom: 20px; border: 2px solid #FF9933;">
-            <h2 style="color: #000080; margin-top: 0;">🙏 Namaste! Email Verification</h2>
-            <p style="color: #333; font-size: 16px; line-height: 1.5;">
-              Thank you for joining <strong>UrbanNest</strong>! To complete your registration and start exploring India's finest urban accommodations, please use the verification code below:
-            </p>
-            
-            <div style="background: linear-gradient(135deg, #FFF 0%, #FFE6CC 100%); border: 3px solid #FF9933; border-radius: 12px; padding: 25px; margin: 25px 0; text-align: center; box-shadow: 0 4px 15px rgba(255, 153, 51, 0.2);">
-              <p style="color: #666; font-size: 14px; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 2px;">Your Verification Code</p>
-              <h1 style="color: #FF9933; font-size: 52px; letter-spacing: 18px; margin: 10px 0; font-family: 'Courier New', monospace; text-shadow: 2px 2px 4px rgba(0,0,0,0.1);">
-                ${otp}
-              </h1>
-              <div style="margin-top: 15px; padding-top: 15px; border-top: 2px dashed #FF9933;">
-                <span style="display: inline-block; width: 12px; height: 12px; background: #FF9933; border-radius: 50%; margin: 0 3px;"></span>
-                <span style="display: inline-block; width: 12px; height: 12px; background: #FFFFFF; border-radius: 50%; margin: 0 3px; border: 2px solid #FF9933;"></span>
-                <span style="display: inline-block; width: 12px; height: 12px; background: #138808; border-radius: 50%; margin: 0 3px;"></span>
-              </div>
-            </div>
-            
-            <div style="background-color: #FFF3CD; border-left: 5px solid #FF9933; padding: 15px; margin: 20px 0; border-radius: 8px;">
-              <p style="margin: 0; color: #856404; font-size: 14px;">
-                <strong>⏰ Important:</strong> This code will expire in 10 minutes. Please verify soon!
-              </p>
-            </div>
-            
-            <div style="background-color: #D4EDDA; border-left: 5px solid #138808; padding: 15px; margin: 20px 0; border-radius: 8px;">
-              <p style="margin: 0; color: #155724; font-size: 14px;">
-                <strong>🔒 Security Note:</strong> All digits in this code are unique for enhanced security.
-              </p>
-            </div>
-          </div>
-          
-          <div style="background: linear-gradient(135deg, #FFF5E6, #FFE6CC); padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #FF9933;">
-            <h3 style="color: #FF9933; font-size: 16px; margin-top: 0;">🌟 Why Choose UrbanNest?</h3>
-            <ul style="color: #333; font-size: 14px; line-height: 1.8; margin: 10px 0; padding-left: 20px;">
-              <li>🏙️ Premium properties in India's major cities</li>
-              <li>💻 Close to IT hubs and business districts</li>
-              <li>🤖 AI-powered Sahayata assistant for travel tips</li>
-              <li>✅ Verified listings with instant booking</li>
-            </ul>
-          </div>
-          
-          <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-            <p style="color: #666; font-size: 13px; margin: 0; text-align: center;">
-              If you didn't request this verification code, please ignore this email or contact our support team.
-            </p>
-          </div>
-          
-          <hr style="border: none; border-top: 2px solid #FF9933; margin: 30px 0;">
-          
-          <div style="text-align: center;">
-            <div style="margin-bottom: 15px;">
-              <span style="display: inline-block; width: 30px; height: 5px; background: #FF9933; margin: 0 2px;"></span>
-              <span style="display: inline-block; width: 30px; height: 5px; background: #FFFFFF; border: 1px solid #ccc; margin: 0 2px;"></span>
-              <span style="display: inline-block; width: 30px; height: 5px; background: #138808; margin: 0 2px;"></span>
-            </div>
-            <p style="color: #000080; font-size: 14px; margin: 5px 0; font-weight: 600;">
-              🏙️ UrbanNest - India's Urban Accommodation Platform
-            </p>
-            <p style="color: #6c757d; font-size: 12px; margin: 5px 0;">
-              This is an automated email. Please do not reply to this message.
-            </p>
-            <p style="color: #6c757d; font-size: 12px; margin: 5px 0;">
-              © ${new Date().getFullYear()} UrbanNest. Made with ❤️ in India. All rights reserved.
-            </p>
-          </div>
-        </div>
-      `,
-      text: `
-UrbanNest - Email Verification
+    const sendGrid = getSendGridConfiguration();
+    if (sendGrid) {
+      sgMail.setApiKey(sendGrid.apiKey);
+      const message = createMessage(email, otp, sendGrid.fromName);
+      await sgMail.send({
+        ...message,
+        from: {
+          email: sendGrid.fromEmail,
+          name: sendGrid.fromName,
+        },
+      });
+      console.log('Email OTP accepted by SendGrid.');
+      return { success: true, message: 'OTP sent through SendGrid' };
+    }
 
-Namaste! 🙏
+    const transporter = getEmailTransporter();
+    if (!transporter) {
+      throw new Error(
+        'Email service is not configured. Set SendGrid credentials or configure local Mailpit.'
+      );
+    }
 
-Your verification code is: ${otp}
-
-⏰ This code will expire in 10 minutes.
-🔒 All digits in this code are unique for enhanced security.
-
-Why Choose UrbanNest?
-- Premium properties in India's major cities
-- Close to IT hubs and business districts
-- AI-powered Sahayata assistant for travel tips
-- Verified listings with instant booking
-
-If you didn't request this code, please ignore this email.
-
-© ${new Date().getFullYear()} UrbanNest. Made with ❤️ in India. All rights reserved.
-      `.trim(),
-    };
-
-    await transporter.sendMail(mailOptions);
-    console.log('✓ Email OTP sent to:', email);
-    return { success: true, message: 'OTP sent to email successfully' };
+    await transporter.sendMail({
+      ...createMessage(email, otp, 'UrbanNest'),
+      from: '"UrbanNest" <urbannest@localhost.test>',
+    });
+    console.log('Email OTP sent through local Mailpit.');
+    return { success: true, message: 'OTP sent to local Mailpit' };
   } catch (error) {
     console.error('Email OTP error:', error);
-    // Fallback: log OTP to console in development
-    console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('⚠️  Email service error. OTP for', email);
-    console.log('🔐 OTP:', otp);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-    return { success: true, message: 'Email service error. Check console for OTP.' };
+    throw error;
   }
 }
 

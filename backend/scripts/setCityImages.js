@@ -4,7 +4,7 @@ const Listing = require('../models/listing');
 const pexels = require('../utils/pexels');
 
 async function main() {
-    const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+    const MONGO_URL = require('../utils/mongoUrl');
     await mongoose.connect(MONGO_URL);
     console.log('connected to DB');
 

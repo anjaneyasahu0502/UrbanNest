@@ -4,12 +4,15 @@
   "description": "UrbanNest monorepo workspace — run backend and frontend together",
   "private": true,
   "scripts": {
+    "postinstall": "npm run install:all",
     "backend": "cd backend && npm start",
     "frontend:dev": "cd frontend && npm run dev",
     "frontend:build": "cd frontend && npm run build",
     "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "seed": "cd backend && npm run seed",
+    "create:admin": "cd backend && npm run create:admin",
     "dev": "concurrently \"cd backend && npm run dev\" \"cd frontend && npm run dev\"",
-    "start": "cd backend && npm start"
+    "start": "node scripts/start-website.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.0"

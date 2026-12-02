@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const Listing = require('../models/listing');
 
 (async () => {
-  await mongoose.connect(process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest');
+  await mongoose.connect(require('../backend/utils/mongoUrl'));
 
   const rows = await Listing.aggregate([
     {

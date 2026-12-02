@@ -1,251 +1,43 @@
-# Signup Feature with OTP Verification
+# Signup Email OTP
 
-## Overview
-This document describes the new signup feature with email and mobile OTP verification implemented in the Wanderlust application.
+UrbanNest verifies new accounts by email. Signup does not ask for a phone number. The app generates and checks verification and password-reset codes; SendGrid delivers them in production.
 
-## Features Implemented
+## Flow
 
-### 1. Enhanced User Model
-- **Email field**: Required, unique email address
-- **Mobile field**: Required, unique mobile number with country code
-- **Email verification**: Boolean flag for email verification status
-- **Mobile verification**: Boolean flag for mobile verification status
-- **OTP storage**: Secure storage of OTPs with expiry time
-- **OTP expiry**: 10-minute expiration for security
+1. The user submits a username, email address, and password.
+2. UrbanNest stores a pending account, generates a six-digit code, and emails it to the address.
+3. The code expires after 10 minutes and can be resent.
+4. A correct code marks the email verified and enables login.
 
-### 2. Registration Flow
+If delivery fails, or the pending account submits an invalid or expired code, the incomplete account is removed and registration must be restarted.
 
-#### Step 1: Sign Up Form
-- **URL**: `/auth/register`
-- **Fields**:
-  - Username (minimum 3 characters)
-  - Email address (valid email format)
-  - Mobile number (with country code, e.g., +1234567890)
-  - Password (minimum 6 characters)
-  - Confirm Password (must match)
-- **Validation**:
-  - All fields are required
-  - Email format validation
-  - Mobile number format validation (10-15 digits with optional +)
-  - Password strength check
-  - Password confirmation match
-  - Duplicate username/email/mobile check
+## SendGrid configuration
 
-#### Step 2: OTP Verification
-- **URL**: `/auth/verify-otp`
-- **Process**:
-  1. System generates two 6-digit OTPs
-  2. Email OTP sent to user's email address
-  3. Mobile OTP sent to user's mobile number via SMS
-  4. User enters both OTPs on verification page
-  5. System validates both OTPs
-  6. Upon success, account is activated
-
-#### Step 3: Completion
-- User is redirected to login page
-- Account is now fully verified and active
-- User can sign in with username and password
-
-### 3. OTP Services
-
-#### Email OTP Service
-- **Provider**: Nodemailer (supports Gmail, Outlook, etc.)
-- **Configuration**: Via environment variables
-- **Fallback**: Logs OTP to console if email service not configured
-- **Template**: Professional HTML email with branding
-
-#### SMS OTP Service
-- **Provider**: Twilio
-- **Configuration**: Via environment variables
-- **Fallback**: Logs OTP to console if SMS service not configured
-- **Format**: Simple text message with OTP
-
-### 4. Security Features
-- **OTP Expiry**: 10 minutes from generation
-- **Unique OTPs**: Different OTPs for email and mobile
-- **Session-based**: Pending registration stored in session
-- **Password Hashing**: Bcrypt with salt rounds
-- **Rate Limiting**: Prevents OTP spam
-- **Resend Functionality**: Users can request new OTPs
-
-### 5. User Experience Enhancements
-- **Cross-linking**: Easy navigation between Sign In and Sign Up pages
-- **Clear Instructions**: Helpful text and placeholders
-- **Error Messages**: Specific, actionable error messages
-- **Success Messages**: Confirmation at each step
-- **Responsive Design**: Mobile-friendly forms
-- **Auto-focus**: OTP input fields for better UX
-- **Paste Support**: Users can paste OTPs from clipboard
-
-## Configuration
-
-### Environment Variables
+Verify a sender address in SendGrid, create an API key with Mail Send permission, then set these values in `backend/.env`:
 
 ```env
-# Email Configuration
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASSWORD=your-app-password
-
-# SMS Configuration
-TWILIO_ACCOUNT_SID=your_account_sid
-TWILIO_AUTH_TOKEN=your_auth_token
-TWILIO_PHONE_NUMBER=+1234567890
+SENDGRID_API_KEY=your_sendgrid_api_key
+SENDGRID_FROM_EMAIL=your_verified_sender@example.com
+SENDGRID_FROM_NAME=UrbanNest
 ```
 
-### Gmail Setup
-1. Enable 2-Factor Authentication on your Google Account
-2. Go to Security → App Passwords
-3. Generate a new app password for "Mail"
-4. Use this password in `EMAIL_PASSWORD`
+No Twilio Verify Service or SendGrid Dynamic Template is required for this direct SendGrid integration. Keep the API key private.
 
-### Twilio Setup
-1. Sign up at https://www.twilio.com/
-2. Get a phone number
-3. Copy Account SID and Auth Token
-4. Add credentials to `.env` file
+## Local development and tests
 
-## Testing
+Mailpit captures verification and password-reset emails locally without sending real email. On Windows, `npm start` starts the bundled Mailpit instance. Configure:
 
-### Development Mode (Without Email/SMS Services)
-If email and SMS services are not configured, OTPs will be logged to the console:
-
-```
-Email OTP for user@example.com : 123456
-Mobile OTP for +1234567890 : 654321
+```env
+EMAIL_HOST=127.0.0.1
+EMAIL_PORT=1025
+MAILPIT_API_URL=http://127.0.0.1:8025
 ```
 
-This allows testing without setting up external services.
+Run backend tests with `npm --prefix backend test` and browser tests with `npm --prefix backend run test:e2e`. The browser tests use Mailpit even if Twilio credentials are present.
 
-### Test User Creation
-Run the migration script to update existing users:
-```bash
-npm run migrate:users
-```
+## Routes
 
-Create/update admin user:
-```bash
-node scripts/createAdmin.js
-```
-
-## API Endpoints
-
-### GET /auth/register
-Displays the registration form
-
-### POST /auth/register
-Processes registration and sends OTPs
-- **Body**: username, email, mobile, password, confirmPassword
-- **Success**: Redirects to `/auth/verify-otp`
-- **Error**: Returns to registration with error message
-
-### GET /auth/verify-otp
-Displays OTP verification form
-
-### POST /auth/verify-otp
-Verifies OTPs and activates account
-- **Body**: emailOTP, mobileOTP
-- **Success**: Redirects to `/auth/login`
-- **Error**: Returns to verification with error message
-
-### POST /auth/resend-otp
-Resends OTPs to user
-- **Success**: Redirects to `/auth/verify-otp` with success message
-- **Error**: Returns with error message
-
-### GET /auth/login
-Displays login form with link to registration
-
-### POST /auth/login
-Authenticates user (only if verified)
-- **Body**: username, password
-- **Success**: Redirects to `/listings`
-- **Error**: Returns to login with error message
-
-## Database Schema
-
-```javascript
-{
-  username: String (required, unique),
-  email: String (required, unique),
-  mobile: String (required, unique),
-  password: String (required, hashed),
-  emailVerified: Boolean (default: false),
-  mobileVerified: Boolean (default: false),
-  emailOTP: String (temporary),
-  mobileOTP: String (temporary),
-  otpExpiry: Date (temporary),
-  createdAt: Date (default: now)
-}
-```
-
-## Error Handling
-
-### Registration Errors
-- Username already exists
-- Email already registered
-- Mobile number already registered
-- Passwords don't match
-- Password too short
-- Invalid email format
-- Invalid mobile format
-
-### Verification Errors
-- Invalid email OTP
-- Invalid mobile OTP
-- OTP expired (after 10 minutes)
-- No pending registration found
-
-### Login Errors
-- Account not verified
-- Incorrect username
-- Incorrect password
-
-## Future Enhancements
-- Email verification link as alternative to OTP
-- SMS verification for password reset
-- Two-factor authentication for login
-- Social media authentication (Google, Facebook)
-- Remember device functionality
-- Account recovery options
-- Email notifications for account activities
-
-## Migration Guide
-
-For existing installations:
-
-1. **Install new dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Update environment variables**:
-   ```bash
-   cp .env.example .env
-   # Add email and SMS configuration
-   ```
-
-3. **Migrate existing users**:
-   ```bash
-   npm run migrate:users
-   ```
-
-4. **Update admin user**:
-   ```bash
-   node scripts/createAdmin.js
-   ```
-
-5. **Restart application**:
-   ```bash
-   npm start
-   ```
-
-## Support
-
-For issues or questions:
-- Check console logs for OTPs in development mode
-- Verify environment variables are set correctly
-- Ensure MongoDB is running
-- Check email/SMS service credentials
-- Review error messages for specific issues
+- `GET /auth/register` and `POST /auth/register`: collect registration details and send an email OTP.
+- `GET /auth/verify-otp` and `POST /auth/verify-otp`: display and verify the signup code.
+- `POST /auth/resend-otp`: send a replacement signup code.
+- Password-reset OTPs use the same email provider.

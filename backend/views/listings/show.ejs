@@ -8,8 +8,8 @@
             <div class="card-body p-4 p-lg-5 h-100 d-flex flex-column">
                 <p class="text-uppercase text-muted small mb-2 tracking-wide">Listing details</p>
                 <h1 class="display-6 mb-2"><%= listing.title %></h1>
-                <p class="text-muted mb-3"><%= listing.location %>, <%= listing.country %></p>
-                <p class="fs-3 fw-semibold mb-3">&#8377; <%= listing.price.toLocaleString("en-IN") %> <span class="text-muted fs-6 fw-normal">/ night</span></p>
+                <p class="text-muted mb-3"><%= listing.location %><%= listing.city ? ', ' + listing.city : '' %>, <%= listing.country %></p>
+                <p class="fs-3 fw-semibold mb-3">&#8377; <%= listing.price.toLocaleString("en-IN") %> <span class="text-muted fs-6 fw-normal"><%= listing.listingType === 'sale' ? 'sale price' : '/ night' %></span></p>
                 <p class="mb-4 text-body-secondary"><%= listing.description %></p>
 
                 <div class="d-flex gap-2 flex-wrap mt-auto">
@@ -28,7 +28,29 @@
 
 <div class="row g-4">
     <div class="col-lg-5">
-        <% if (currentUser && currentUser.role !== 'admin') { %>
+        <% if (listing.listingType === 'sale') { %>
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Property details</h2>
+                <% if (listing.propertyDetails) { %>
+                    <dl class="row mb-0">
+                        <dt class="col-7">Type</dt><dd class="col-5"><%= listing.propertyDetails.propertyType %></dd>
+                        <dt class="col-7">Bedrooms</dt><dd class="col-5"><%= listing.propertyDetails.bedrooms %></dd>
+                        <dt class="col-7">Bathrooms</dt><dd class="col-5"><%= listing.propertyDetails.bathrooms %></dd>
+                        <dt class="col-7">Living area</dt><dd class="col-5"><%= listing.propertyDetails.sqftLiving.toLocaleString('en-IN') %> sq ft</dd>
+                        <dt class="col-7">Lot area</dt><dd class="col-5"><%= listing.propertyDetails.sqftLot.toLocaleString('en-IN') %> sq ft</dd>
+                        <dt class="col-7">Built</dt><dd class="col-5"><%= listing.propertyDetails.yearBuilt %></dd>
+                        <dt class="col-7">Furnishing</dt><dd class="col-5"><%= listing.propertyDetails.furnishing %></dd>
+                        <dt class="col-7">Parking</dt><dd class="col-5"><%= listing.propertyDetails.parking %></dd>
+                        <dt class="col-7">Lift</dt><dd class="col-5"><%= listing.propertyDetails.lift %></dd>
+                        <dt class="col-7">Balconies</dt><dd class="col-5"><%= listing.propertyDetails.balconies %></dd>
+                        <dt class="col-7">Garden</dt><dd class="col-5"><%= listing.propertyDetails.garden %></dd>
+                    </dl>
+                <% } %>
+                <p class="text-muted small mt-3 mb-0">This property is listed for sale and is not bookable as a stay.</p>
+            </div>
+        </div>
+        <% } else if (currentUser && currentUser.role !== 'admin') { %>
         <div class="card shadow-sm h-100">
             <div class="card-body p-4">
                 <h2 class="h4 mb-3">Book this listing</h2>
@@ -53,6 +75,7 @@
                                 <span class="text-muted small" id="gstLabel">GST (0%)</span>
                                 <span class="small" id="gstAmount">₹0</span>
                             </div>
+                            <p class="text-muted small mb-2">GST rate is based on the nightly price: 5% below ₹1,000, 12% from ₹1,000, and 28% from ₹7,000.</p>
                             <hr class="my-1">
                             <div class="d-flex justify-content-between">
                                 <span class="fw-bold">Total Fare</span>
@@ -68,7 +91,6 @@
                 </form>
             </div>
         </div>
-    </div>
 
     <script>
         const checkInInput = document.getElementById('checkIn');
@@ -96,10 +118,9 @@
                 
                 const baseTotal = pricePerNight * diffDays;
                 
-                // GST Logic
-                let gstRate = 0;
-                if (pricePerNight > 7500) gstRate = 0.18;
-                else if (pricePerNight >= 1001) gstRate = 0.05;
+                let gstRate = 0.05;
+                if (pricePerNight >= 7000) gstRate = 0.28;
+                else if (pricePerNight >= 1000) gstRate = 0.12;
 
                 const gstAmount = baseTotal * gstRate;
                 const finalTotal = baseTotal + gstAmount;
@@ -130,7 +151,18 @@
                 <p class="text-muted">As an Admin, you can manage this listing using the Edit/Delete buttons above. Booking is reserved for users.</p>
             </div>
         </div>
+        <% } else { %>
+        <div class="card shadow-sm h-100">
+            <div class="card-body p-4 text-center">
+                <h2 class="h4">Book this stay</h2>
+                <p class="text-muted">Sign in to choose dates and book this listing.</p>
+                <a href="/auth/login" class="btn btn-urbannest">Sign in</a>
+            </div>
+        </div>
     <% } %>
+    </div>
+    <% if (listing.listingType !== 'sale') { %>
+    <div class="col-lg-7">
         <div class="card shadow-sm h-100">
             <div class="card-body p-4">
                 <% if (!currentUser) { %>
@@ -178,8 +210,10 @@
             </div>
         </div>
     </div>
+    <% } %>
 </div>
 
+<% if (listing.listingType !== 'sale') { %>
 <section class="mt-4">
     <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
         <div>
@@ -235,6 +269,7 @@
         </div>
     <% } %>
 </section>
+<% } %>
 
 <style>
     .star-selector .star-btn {

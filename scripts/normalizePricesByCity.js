@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 require('dotenv').config();
 const Listing = require('../models/listing');
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../backend/utils/mongoUrl');
 
 const cityRanges = {
   'Mumbai': [4500, 9000],

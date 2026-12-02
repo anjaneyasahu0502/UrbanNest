@@ -2,15 +2,18 @@ const mongoose = require('mongoose');
 const User = require('../models/user');
 require('dotenv').config();
 
-const MONGO_URL = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/urbannest';
+const MONGO_URL = require('../utils/mongoUrl');
 
 async function main() {
-  await mongoose.connect(MONGO_URL);
-  try {
-    const adminEmail = 'anjaneyasahu0502@gmail.com';
-    const adminUsername = 'admin_anjaneya';
-    const adminPassword = '123456';
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminUsername = process.env.ADMIN_USERNAME;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (![adminEmail, adminUsername, adminPassword].every(Boolean)) {
+    throw new Error('ADMIN_EMAIL, ADMIN_USERNAME, and ADMIN_PASSWORD must be set.');
+  }
 
+  await mongoose.connect(MONGO_URL);
+  try {
     let admin = await User.findOne({ email: adminEmail });
     
     if (!admin) {
@@ -30,9 +33,7 @@ async function main() {
     console.log('-----------------------------------');
     console.log('ADMIN SETUP SUCCESSFUL');
     console.log(`Username: ${adminUsername}`);
-    console.log(`Email:    ${adminEmail}`);
-    console.log(`Password: ${adminPassword}`);
-    console.log('Role:     admin');
+    console.log(`Email:    ${adminEmail}`);    console.log('Role:     admin');
     console.log('-----------------------------------');
   } catch (error) {
     console.error('Error setting up admin:', error);
